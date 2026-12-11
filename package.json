@@ -4,7 +4,7 @@
   "description": "Visual Web Dashboard, CLI, Universal Skill, and Read-Only MCP Server to audit, sync, deduplicate, and safely unify plugins/skills/MCPs across 9 AI coding agents.",
   "type": "module",
   "bin": {
-    "agent-plugin-inventory": "./dist/cli.js"
+    "agent-plugin-inventory": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "exports": {

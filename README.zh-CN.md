@@ -3,6 +3,8 @@
 [English](./README.md) | **简体中文**
 
 [![CI](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/agent-plugin-inventory.svg)](https://www.npmjs.com/package/agent-plugin-inventory)
+[![npm downloads](https://img.shields.io/npm/dm/agent-plugin-inventory.svg)](https://www.npmjs.com/package/agent-plugin-inventory)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 
@@ -65,34 +67,33 @@
 
 ---
 
-## 30 秒快速上手
+## 10 秒快速上手
 
 环境要求：**Node.js >= 20**
 
-### 方式一：一行 `npx` 免安装直开 *(发布到 npm 后可用)*
+### 方式一：一行 `npx` 免安装直开（推荐）
 ```bash
+# 直接在浏览器打开本机可视化看板（仅监听 127.0.0.1，默认只读）
 npx agent-plugin-inventory ui
+
+# 或命令行体检 / 导出离线交互 HTML / 生成匿名晒图 SVG 卡片
+npx agent-plugin-inventory scan
+npx agent-plugin-inventory report --html
+npx agent-plugin-inventory card --svg
 ```
 
-### 方式二：从源码直接运行
+### 方式二：全局安装
 ```bash
-# 1. 克隆并构建
+npm install -g agent-plugin-inventory
+agent-plugin-inventory ui
+```
+
+### 方式三：从源码运行
+```bash
 git clone https://github.com/qinmanjiang1/agent-plugin-inventory.git
 cd agent-plugin-inventory
-npm install
-npm run build
-
-# 2. 启动本机可视化 Web 看板（仅监听 127.0.0.1，自动打开浏览器，直观查看全部插件/冲突/体检）
+npm install && npm run build
 node dist/cli.js ui
-
-# 3. 或者命令行只读盘点 / 导出离线交互 HTML / 导出匿名晒图 SVG 卡片
-node dist/cli.js scan
-node dist/cli.js report --html      # 生成 ./agent-plugin-report.html
-node dist/cli.js card --svg         # 生成匿名 ./agent-audit-card.svg
-
-# 4. 跨 Agent 同步 Skill 或预览一键统一方案（默认严格零落盘）
-node dist/cli.js sync code-review --to codex,cursor,windsurf --dry-run
-node dist/cli.js unify --dry-run
 ```
 
 想要在任意目录直接输入 `agent-plugin-inventory`，运行一次全局链接即可：
@@ -169,13 +170,13 @@ cp -r skills/agent-plugin-inventory ~/.agents/skills/
 ### 方式二：接入只读 MCP Server（`agent-plugin-inventory mcp`）
 内置 4 个 100% 只读且全脱敏的工具（`scan_inventory`、`get_duplicates_and_conflicts`、`get_health_issues`、`preview_unify_plan`）：
 
-- **Claude Code（`~/.claude.json`）、Cursor（`~/.cursor/mcp.json`）、Antigravity（`~/.gemini/config/mcp_config.json`）**：
+- **Claude Code（`~/.claude.json`）、Cursor（`~/.cursor/mcp.json`）、Windsurf（`~/.codeium/windsurf/mcp_config.json`）、Antigravity（`~/.gemini/config/mcp_config.json`）**：
   ```json
   {
     "mcpServers": {
       "agent-plugin-inventory": {
-        "command": "node",
-        "args": ["/你的绝对路径/agent-plugin-inventory/dist/cli.js", "mcp"]
+        "command": "npx",
+        "args": ["-y", "agent-plugin-inventory", "mcp"]
       }
     }
   }
@@ -183,8 +184,8 @@ cp -r skills/agent-plugin-inventory ~/.agents/skills/
 - **Codex CLI（`~/.codex/config.toml`）**：
   ```toml
   [mcp_servers.agent-plugin-inventory]
-  command = "node"
-  args = ["/你的绝对路径/agent-plugin-inventory/dist/cli.js", "mcp"]
+  command = "npx"
+  args = ["-y", "agent-plugin-inventory", "mcp"]
   ```
 
 ---

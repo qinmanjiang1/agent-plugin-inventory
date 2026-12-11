@@ -3,6 +3,8 @@
 **English** | [简体中文](./README.zh-CN.md)
 
 [![CI](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml)
+[![npm version](https://img.shields.io/npm/v/agent-plugin-inventory.svg)](https://www.npmjs.com/package/agent-plugin-inventory)
+[![npm downloads](https://img.shields.io/npm/dm/agent-plugin-inventory.svg)](https://www.npmjs.com/package/agent-plugin-inventory)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 
@@ -51,34 +53,33 @@ If you run 2–5 AI coding agents side-by-side, config drift builds up fast:
 
 ---
 
-## 30-Second Quick Start
+## 10-Second Quick Start
 
 Requires **Node.js >= 20**.
 
-### Zero-Install via `npx` *(once published on npm)*
+### Zero-Install via `npx` (Recommended)
 ```bash
+# Open the visual web dashboard directly in your browser (100% read-only until confirmed)
 npx agent-plugin-inventory ui
+
+# Or run terminal audit / export offline HTML / generate anonymous shareable card
+npx agent-plugin-inventory scan
+npx agent-plugin-inventory report --html
+npx agent-plugin-inventory card --svg
 ```
 
-### Or Run Directly from Source
+### Or Install Globally
 ```bash
-# 1. Clone and build
+npm install -g agent-plugin-inventory
+agent-plugin-inventory ui
+```
+
+### Or Run from Source
+```bash
 git clone https://github.com/qinmanjiang1/agent-plugin-inventory.git
 cd agent-plugin-inventory
-npm install
-npm run build
-
-# 2. Launch the Visual Web Dashboard (opens browser on 127.0.0.1, read-only until confirmed)
+npm install && npm run build
 node dist/cli.js ui
-
-# 3. Or run terminal read-only inventory / export offline interactive HTML / shareable audit card
-node dist/cli.js scan
-node dist/cli.js report --html      # writes ./agent-plugin-report.html (double-click to view)
-node dist/cli.js card --svg         # writes anonymous ./agent-audit-card.svg
-
-# 4. Sync a skill across agents or preview unification (zero disk writes)
-node dist/cli.js sync code-review --to codex,cursor,windsurf --dry-run
-node dist/cli.js unify --dry-run
 ```
 
 Optionally link globally to invoke `agent-plugin-inventory` from anywhere:
@@ -146,13 +147,13 @@ Then simply ask your agent: *"Audit my installed AI agent plugins and open the v
 ### Option B: Connect as a Read-Only MCP Server (`agent-plugin-inventory mcp`)
 Exposes 4 strictly read-only, secret-redacted tools (`scan_inventory`, `get_duplicates_and_conflicts`, `get_health_issues`, `preview_unify_plan`):
 
-- **Claude Code (`~/.claude.json`), Cursor (`~/.cursor/mcp.json`), Antigravity (`~/.gemini/config/mcp_config.json`)**:
+- **Claude Code (`~/.claude.json`), Cursor (`~/.cursor/mcp.json`), Windsurf (`~/.codeium/windsurf/mcp_config.json`), Antigravity (`~/.gemini/config/mcp_config.json`)**:
   ```json
   {
     "mcpServers": {
       "agent-plugin-inventory": {
-        "command": "node",
-        "args": ["/absolute/path/to/agent-plugin-inventory/dist/cli.js", "mcp"]
+        "command": "npx",
+        "args": ["-y", "agent-plugin-inventory", "mcp"]
       }
     }
   }
@@ -160,8 +161,8 @@ Exposes 4 strictly read-only, secret-redacted tools (`scan_inventory`, `get_dupl
 - **Codex CLI (`~/.codex/config.toml`)**:
   ```toml
   [mcp_servers.agent-plugin-inventory]
-  command = "node"
-  args = ["/absolute/path/to/agent-plugin-inventory/dist/cli.js", "mcp"]
+  command = "npx"
+  args = ["-y", "agent-plugin-inventory", "mcp"]
   ```
 
 ---

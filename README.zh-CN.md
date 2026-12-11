@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 
-> **v0.1.0 Public Beta** · TypeScript + Node.js CLI · 跨平台（macOS / Windows / Linux） · 默认只读 · 密钥零泄露 · 先备份再动手
+> **v0.2.0 Public Beta** · 本地 Web 可视化看板 + 离线交互 HTML + 通用 Skill + 只读 MCP Server · 跨平台（macOS / Windows / Linux） · 先备份再动手
 
 扫描你电脑上所有 AI 编程 Agent（**Claude Code / Codex CLI / DeepSeek Harness / Google Antigravity / Cursor**）及共享池 `~/.agents/skills`，一眼看清装了哪些 **插件 / Skill / MCP / 命令**，自动揪出**重复副本、MCP 配置冲突、坏掉的配置、路径失效与 90 天僵尸项**，并提供**带完整备份与一键恢复**的安全统一方案。
 
@@ -55,11 +55,13 @@ cd agent-plugin-inventory
 npm install
 npm run build
 
-# 2. 立即进行一次 100% 只读盘点（不改任何文件）
-node dist/cli.js scan
+# 2. 启动本机可视化 Web 看板（仅监听 127.0.0.1，自动打开浏览器，直观查看全部插件/冲突/体检）
+node dist/cli.js ui
 
-# 3. 生成人类可读 Markdown 报告（./agent-plugin-report.md）
-node dist/cli.js report
+# 3. 或者命令行只读盘点 / 导出可双击打开的离线交互 HTML 报告
+node dist/cli.js scan
+node dist/cli.js report --html      # 生成 ./agent-plugin-report.html
+node dist/cli.js report             # 生成 ./agent-plugin-report.md
 
 # 4. 预览一键统一方案（严格零落盘，不改、不新建任何文件）
 node dist/cli.js unify --dry-run
@@ -118,12 +120,51 @@ agent-plugin-inventory scan
 
 ---
 
+## 适配不同的 Harness / Agent（一装多用）
+
+除了命令行和浏览器可视化看板，本项目内置了**两套通用适配壳**，可以无缝接入任何主流 AI 编程工具：
+
+### 方式一：装成通用 Agent Skill（`SKILL.md`）
+将 [`skills/agent-plugin-inventory`](./skills/agent-plugin-inventory/SKILL.md) 复制或软链到共享池或对应 Agent 的 skills 目录：
+```bash
+# 放进公共池（Antigravity / 多 Agent 共享）
+cp -r skills/agent-plugin-inventory ~/.agents/skills/
+
+# 或按需放进各 Agent 目录：~/.claude/skills/ | ~/.codex/skills/ | ~/.cursor/skills/ | ~/.dsh/skills/
+```
+之后在任意 Agent 对话框里说“帮我盘点本机所有 AI 插件并打开可视化看板”即可直接调用。
+
+### 方式二：接入只读 MCP Server（`agent-plugin-inventory mcp`）
+内置 4 个 100% 只读且全脱敏的工具（`scan_inventory`、`get_duplicates_and_conflicts`、`get_health_issues`、`preview_unify_plan`）：
+
+- **Claude Code（`~/.claude.json`）、Cursor（`~/.cursor/mcp.json`）、Antigravity（`~/.gemini/config/mcp_config.json`）**：
+  ```json
+  {
+    "mcpServers": {
+      "agent-plugin-inventory": {
+        "command": "node",
+        "args": ["/你的绝对路径/agent-plugin-inventory/dist/cli.js", "mcp"]
+      }
+    }
+  }
+  ```
+- **Codex CLI（`~/.codex/config.toml`）**：
+  ```toml
+  [mcp_servers.agent-plugin-inventory]
+  command = "node"
+  args = ["/你的绝对路径/agent-plugin-inventory/dist/cli.js", "mcp"]
+  ```
+
+---
+
 ## 完整命令速查
 
 | 命令 | 说明 | 是否修改磁盘 |
 | :--- | :--- | :--- |
+| `agent-plugin-inventory ui [--port 4318] [--no-open]` | 启动本机可视化 Web 看板（仅监听 `127.0.0.1`，写操作需 CSRF + 输入 `YES` 确认，带备份时光机） | 仅在二次确认后 |
 | `agent-plugin-inventory scan [--project <dir>] [--include-builtin] [--json]` | 只读扫描并输出总表、重复清单、MCP 冲突与健康检查 | 否（只读） |
-| `agent-plugin-inventory report [--out <file>] [--project <dir>]` | 生成完整脱敏 Markdown 报告（默认 `./agent-plugin-report.md`） | 仅写报告文件 |
+| `agent-plugin-inventory report [--html] [--out <file>] [--project <dir>]` | 生成完整脱敏报告（默认 Markdown；加 `--html` 生成单文件离线交互网页） | 仅写报告文件 |
+| `agent-plugin-inventory mcp [--project <dir>]` | 启动只读 stdio MCP Server，供各大 Harness 在对话中直接查询 | 否（只读） |
 | `agent-plugin-inventory unify --dry-run [--save-plan <dir>] [--mode link\|delete]` | 预览统一方案与脱敏行级 Diff；加 `--save-plan` 才导出 JSON+MD 方案 | 否（默认严格零落盘） |
 | `agent-plugin-inventory unify --apply [--plan <file>] [--mode link\|delete]` | 交互输入 `yes` 确认后：先备份校验 → 执行软链/去重/无损更新 MCP → 记审计日志 | 是（需人工确认） |
 | `agent-plugin-inventory restore <时间戳> [--dry-run]` | 从指定备份批次一键原样还原目录、软链与配置文件 | `--dry-run` 否 / 确认后是 |

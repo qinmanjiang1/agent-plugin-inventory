@@ -118,3 +118,43 @@ export function readBackupManifest(stateDir: string, timestamp: string): BackupM
   }
   return JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as BackupManifest;
 }
+
+export function listBackups(stateDir: string): BackupManifest[] {
+  const root = getBackupsRoot(stateDir);
+  if (!fs.existsSync(root)) return [];
+  const manifests: BackupManifest[] = [];
+  for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const manifestPath = path.join(root, entry.name, 'manifest.json');
+    if (!fs.existsSync(manifestPath)) continue;
+    try {
+      const m = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as BackupManifest;
+      manifests.push(m);
+    } catch {
+      // ignore corrupted backup metadata without crashing UI
+    }
+  }
+  return manifests.sort((a, b) => b.timestamp.localeCompare(a.timestamp));
+}
+
+export function readRecentHistory(stateDir: string, limit = 100): HistoryEntry[] {
+  const historyPath = getHistoryFilePath(stateDir);
+  if (!fs.existsSync(historyPath)) return [];
+  try {
+    const lines = fs
+      .readFileSync(historyPath, 'utf8')
+      .split(/\r?\n/)
+      .filter((l) => l.trim().length > 0);
+    const entries: HistoryEntry[] = [];
+    for (const line of lines.slice(-limit)) {
+      try {
+        entries.push(JSON.parse(line) as HistoryEntry);
+      } catch {
+        // skip malformed line
+      }
+    }
+    return entries.reverse();
+  } catch {
+    return [];
+  }
+}

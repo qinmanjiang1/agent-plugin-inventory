@@ -1,6 +1,7 @@
 node_modules/
 dist/
 agent-plugin-report.md
+agent-plugin-report.html
 unify-plan.json
 unify-plan.md
 *.log

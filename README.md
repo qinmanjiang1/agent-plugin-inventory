@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 
-> **v0.1.0 Public Beta** · TypeScript + Node.js CLI · Cross-platform (macOS / Windows / Linux) · Read-only by default · Zero secret leaks · Backup-first unification & instant rollback
+> **v0.2.0 Public Beta** · Visual Web Dashboard + CLI + Universal Agent Skill + Read-Only MCP Server · Cross-platform (macOS / Windows / Linux) · Backup-first & instant rollback
 
 Scan all AI coding agents on your machine (**Claude Code**, **Codex CLI**, **DeepSeek Harness / DSH**, **Google Antigravity**, **Cursor**) plus the shared `~/.agents/skills` pool. Instantly inventory every **Plugin / Skill / MCP Server / Command**, detect **duplicate installs, MCP config conflicts, broken configs, dead paths, and 90-day stale items**, and apply a **safe, backed-up unification plan** with one-command rollback.
 
@@ -43,11 +43,13 @@ cd agent-plugin-inventory
 npm install
 npm run build
 
-# 2. Run a 100% read-only inventory scan (writes nothing to disk)
-node dist/cli.js scan
+# 2. Launch the Visual Web Dashboard (opens browser on 127.0.0.1, read-only until confirmed)
+node dist/cli.js ui
 
-# 3. Generate a redacted Markdown report (./agent-plugin-report.md)
-node dist/cli.js report
+# 3. Or run terminal read-only inventory / export offline interactive HTML report
+node dist/cli.js scan
+node dist/cli.js report --html      # writes ./agent-plugin-report.html (double-click to view)
+node dist/cli.js report             # writes ./agent-plugin-report.md
 
 # 4. Preview the unification plan & redacted diff (strictly zero disk writes)
 node dist/cli.js unify --dry-run
@@ -97,12 +99,51 @@ agent-plugin-inventory scan
 
 ---
 
+## Connect to Different Harnesses & Agents
+
+Beyond the CLI and browser dashboard, this repository ships **two universal adapters** so any AI coding harness can use it natively:
+
+### Option A: Install as a Universal Agent Skill (`SKILL.md`)
+Copy or symlink [`skills/agent-plugin-inventory`](./skills/agent-plugin-inventory/SKILL.md) into your shared skill pool or any agent's skills folder:
+```bash
+# Shared pool (works with Antigravity / Orca / multi-agent setups)
+cp -r skills/agent-plugin-inventory ~/.agents/skills/
+
+# Or per-agent: ~/.claude/skills/ | ~/.codex/skills/ | ~/.cursor/skills/ | ~/.dsh/skills/
+```
+Then simply ask your agent: *"Audit my installed AI agent plugins and open the visual dashboard."*
+
+### Option B: Connect as a Read-Only MCP Server (`agent-plugin-inventory mcp`)
+Exposes 4 strictly read-only, secret-redacted tools (`scan_inventory`, `get_duplicates_and_conflicts`, `get_health_issues`, `preview_unify_plan`):
+
+- **Claude Code (`~/.claude.json`), Cursor (`~/.cursor/mcp.json`), Antigravity (`~/.gemini/config/mcp_config.json`)**:
+  ```json
+  {
+    "mcpServers": {
+      "agent-plugin-inventory": {
+        "command": "node",
+        "args": ["/absolute/path/to/agent-plugin-inventory/dist/cli.js", "mcp"]
+      }
+    }
+  }
+  ```
+- **Codex CLI (`~/.codex/config.toml`)**:
+  ```toml
+  [mcp_servers.agent-plugin-inventory]
+  command = "node"
+  args = ["/absolute/path/to/agent-plugin-inventory/dist/cli.js", "mcp"]
+  ```
+
+---
+
 ## CLI Reference
 
 | Command | Description | Modifies Disk? |
 | :--- | :--- | :--- |
+| `agent-plugin-inventory ui [--port 4318] [--no-open]` | Starts local visual Web Dashboard on `127.0.0.1` (CSRF + `YES` confirmation for apply/restore) | Only when explicitly confirmed |
 | `agent-plugin-inventory scan [--project <dir>] [--include-builtin] [--json]` | Read-only inventory, duplicate/conflict detection, and health checks | No |
-| `agent-plugin-inventory report [--out <file>] [--project <dir>]` | Generates a redacted Markdown report (default `./agent-plugin-report.md`) | Report file only |
+| `agent-plugin-inventory report [--html] [--out <file>] [--project <dir>]` | Generates redacted Markdown (`--html` outputs standalone interactive HTML report) | Report file only |
+| `agent-plugin-inventory mcp [--project <dir>]` | Starts read-only stdio JSON-RPC 2.0 MCP server for any MCP harness | No |
 | `agent-plugin-inventory unify --dry-run [--save-plan <dir>] [--mode link\|delete]` | Prints unification plan & redacted line diffs; pass `--save-plan` to export JSON + Markdown | No (strict zero-write) |
 | `agent-plugin-inventory unify --apply [--plan <file>] [--mode link\|delete]` | Prompts for explicit `yes`, backs up & verifies every target, applies changes, and logs to `history.jsonl` | Yes (confirmed) |
 | `agent-plugin-inventory restore <timestamp> [--dry-run]` | Restores files, directories, and symlinks from a backup batch | `--dry-run`: No / Apply: Yes |

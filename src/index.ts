@@ -11,3 +11,6 @@ export * from './utils/fs-helpers.js';
 export * from './utils/command-check.js';
 export * from './utils/config-writer.js';
 export * from './utils/backup.js';
+export * from './ui/template.js';
+export * from './ui/server.js';
+export * from './mcp/server.js';

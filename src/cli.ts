@@ -4,6 +4,7 @@ import path from 'node:path';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { runFullScan } from './analyzers/index.js';
+import { startStdioMcpServer } from './mcp/server.js';
 import {
   renderConsoleScanReport,
   renderConsoleUnifyPlan,
@@ -11,6 +12,7 @@ import {
 } from './reporters/console.js';
 import { renderMarkdownReport } from './reporters/markdown.js';
 import type { ScanOptions, UnifyPlan } from './types.js';
+import { renderOfflineHtmlReport, startDashboardServer } from './ui/server.js';
 import { applyUnifyPlan } from './unify/executor.js';
 import { buildUnifyPlan, renderUnifyPlanMarkdown } from './unify/planner.js';
 import { previewBackupRestore, restoreFromBackup } from './unify/restore.js';
@@ -66,11 +68,28 @@ function printHelp(): void {
         --include-builtin   包含 Agent 系统内置插件与 Skill
         --json              输出脱敏后的 JSON 格式
 
-  agent-plugin-inventory report [选项]
-      生成人类可读的 Markdown 盘点报告（含统一建议预览），默认输出到 ./agent-plugin-report.md
+  agent-plugin-inventory ui [选项]
+      启动本机可视化 Web 看板（仅监听 127.0.0.1，自动打开浏览器），支持筛选搜索、
+      重复对比、MCP 冲突红绿 Diff、勾选执行统一（需输入 YES 确认）与备份时光机一键恢复。
       选项:
+        --port <n>          指定本机监听端口（默认 4318，占用时自动选可用端口）
+        --no-open           启动服务但不自动打开浏览器
+        --project <dir>     叠加扫描指定项目目录
+        --include-builtin   包含系统内置项
+
+  agent-plugin-inventory report [选项]
+      生成人类可读的盘点报告（默认 Markdown：./agent-plugin-report.md；加 --html 生成离线交互网页）。
+      选项:
+        --html              生成零外链离线交互单文件 HTML 报告（默认 ./agent-plugin-report.html）
         --out <file>        自定义报告输出路径
         --project <dir>     叠加扫描指定项目目录
+        --include-builtin   包含系统内置项
+
+  agent-plugin-inventory mcp [选项]
+      以标准 stdio JSON-RPC 2.0 启动只读 MCP Server，供 Claude Code / Codex / Cursor /
+      Antigravity / DSH 等任意支持 MCP 的 Harness 直接查询盘点与冲突。
+      选项:
+        --project <dir>     默认叠加扫描指定项目目录
         --include-builtin   包含系统内置项
 
   agent-plugin-inventory unify --dry-run [选项]
@@ -137,17 +156,59 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (parsed.command === 'ui' || parsed.command === 'serve') {
+    const scanOpts = buildScanOptions(parsed.flags);
+    const port =
+      typeof parsed.flags.port === 'string' && /^\d+$/.test(parsed.flags.port)
+        ? Number(parsed.flags.port)
+        : undefined;
+    const openBrowser = parsed.flags['no-open'] !== true;
+
+    const running = await startDashboardServer({
+      port,
+      openBrowser,
+      scanOptions: scanOpts,
+    });
+    console.log(`Agent Plugin Inventory 可视化看板已启动: ${running.url}`);
+    console.log('安全提示: 仅监听本机回环地址 127.0.0.1，所有修改均需 CSRF 校验 + 输入 YES 确认。按 Ctrl+C 退出。');
+
+    const shutdown = async (): Promise<void> => {
+      await running.close().catch(() => undefined);
+      process.exit(0);
+    };
+    process.once('SIGINT', () => {
+      void shutdown();
+    });
+    process.once('SIGTERM', () => {
+      void shutdown();
+    });
+    return;
+  }
+
+  if (parsed.command === 'mcp') {
+    startStdioMcpServer(buildScanOptions(parsed.flags));
+    return;
+  }
+
   if (parsed.command === 'report') {
     const scanOpts = buildScanOptions(parsed.flags);
     const report = runFullScan(scanOpts);
     const plan = buildUnifyPlan(report);
-    const md = renderMarkdownReport(report, plan);
+    const isHtml = parsed.flags.html === true;
+    const defaultName = isHtml ? 'agent-plugin-report.html' : 'agent-plugin-report.md';
     const outPath = path.resolve(
-      typeof parsed.flags.out === 'string' ? parsed.flags.out : 'agent-plugin-report.md',
+      typeof parsed.flags.out === 'string' ? parsed.flags.out : defaultName,
     );
+    const content = isHtml
+      ? renderOfflineHtmlReport(report, plan)
+      : renderMarkdownReport(report, plan);
     fs.mkdirSync(path.dirname(outPath), { recursive: true });
-    fs.writeFileSync(outPath, md, 'utf8');
-    console.log(`已生成 Markdown 盘点报告: ${outPath}`);
+    fs.writeFileSync(outPath, content, 'utf8');
+    console.log(
+      isHtml
+        ? `已生成离线交互 HTML 报告: ${outPath}`
+        : `已生成 Markdown 盘点报告: ${outPath}`,
+    );
     return;
   }
 

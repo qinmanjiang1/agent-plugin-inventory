@@ -5,6 +5,15 @@ All notable changes to `agent-plugin-inventory` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-11
+
+### Added
+- **Visual Web Dashboard (`agent-plugin-inventory ui`)**: Loopback-only (`127.0.0.1`) interactive dashboard with Light/Dark themes, English/Chinese toggle, live search & agent/type/status filters, side-by-side duplicate comparison, colorized redacted MCP diffs, checked unification apply (protected by CSRF token + explicit `YES` confirmation), and a **Backup Time Machine** tab for one-click restore
+- **Standalone Offline HTML Report (`agent-plugin-inventory report --html`)**: Zero-CDN single-file interactive HTML report (`agent-plugin-report.html`) with built-in XSS escaping and secret redaction
+- **Read-Only MCP Server (`agent-plugin-inventory mcp`)**: Zero-dependency stdio JSON-RPC 2.0 MCP server exposing `scan_inventory`, `get_duplicates_and_conflicts`, `get_health_issues`, and `preview_unify_plan` for any MCP-capable harness
+- **Universal Agent Skill (`skills/agent-plugin-inventory/SKILL.md`)**: Ready-to-install skill adapter compatible with Claude Code, Codex CLI, DSH, Google Antigravity, Cursor, and `~/.agents/skills`
+- Unit tests covering offline HTML redaction/XSS safety, dashboard CSRF & `YES` confirmation enforcement, apply/restore API flow, and MCP JSON-RPC protocol (11/11 passing)
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

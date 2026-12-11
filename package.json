@@ -42,5 +42,13 @@
     "tsx": "^4.19.3",
     "typescript": "^5.8.3"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/qinmanjiang1/agent-plugin-inventory.git"
+  },
+  "homepage": "https://github.com/qinmanjiang1/agent-plugin-inventory#readme",
+  "bugs": {
+    "url": "https://github.com/qinmanjiang1/agent-plugin-inventory/issues"
+  }
 }

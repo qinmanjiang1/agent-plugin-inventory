@@ -1,5 +1,9 @@
 # Agent 插件全家桶盘点器 (`agent-plugin-inventory`)
 
+[![CI](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
+
 > **v0.1.0 Public Beta** · TypeScript + Node.js CLI · 跨平台（macOS / Windows / Linux） · 默认只读 · 密钥零泄露 · 先备份再动手
 
 扫描你电脑上所有 AI 编程 Agent（**Claude Code / Codex CLI / DeepSeek Harness / Google Antigravity / Cursor**）及共享池 `~/.agents/skills`，一眼看清装了哪些 **插件 / Skill / MCP / 命令**，自动揪出**重复副本、MCP 配置冲突、坏掉的配置、路径失效与 90 天僵尸项**，并提供**带完整备份与一键恢复**的安全统一方案。
@@ -26,7 +30,7 @@
 
 ```bash
 # 1. 克隆并构建
-git clone https://github.com/<你的用户名>/agent-plugin-inventory.git
+git clone https://github.com/qinmanjiang1/agent-plugin-inventory.git
 cd agent-plugin-inventory
 npm install
 npm run build

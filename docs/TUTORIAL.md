@@ -15,7 +15,7 @@ node -v
 克隆仓库并编译：
 
 ```bash
-git clone <你的仓库地址>
+git clone https://github.com/qinmanjiang1/agent-plugin-inventory.git
 cd agent-plugin-inventory
 npm install
 npm run build

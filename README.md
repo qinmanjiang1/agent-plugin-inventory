@@ -24,6 +24,12 @@ If you run 2–5 AI coding agents side-by-side, config drift builds up fast:
 
 `agent-plugin-inventory` turns this into a deterministic, auditable workflow: **Scan → Dry-Run Diff → Verified Backup → Confirmed Apply → Instant Restore**.
 
+### What It Does in Plain English
+- **Full Panorama (`scan` / `report`)**: Lists every plugin, skill, MCP server, and command installed across all 5 agents in seconds—and exports a clean, redacted Markdown report.
+- **Duplicate & Conflict Catcher**: Spots redundant skill copies (while recognizing already-symlinked shared skills) and pinpoints line-level MCP config drift without ever exposing API keys.
+- **Config Health Check**: Catches broken JSON/TOML/YAML files, dead paths, unlaunchable MCP commands/scripts, multi-profile version drift, and 90-day stale items.
+- **Safe Unify & Instant Undo (`unify` / `restore`)**: Preview first with zero disk writes; after you confirm `yes`, backs up everything before deduplicating skills via symlinks/junctions and syncing MCP configs (preserving comments and secrets)—with one-command rollback anytime.
+
 ---
 
 ## 30-Second Quick Start

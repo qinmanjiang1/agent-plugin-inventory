@@ -1,7 +1,7 @@
 ---
 name: agent-plugin-inventory
-version: 0.2.0
-description: Audit, visualize, deduplicate, and safely unify plugins, skills, and MCP servers across Claude Code, Codex CLI, DeepSeek Harness (DSH), Google Antigravity, and Cursor. Use when the user asks to inventory AI agent plugins/skills/MCPs, find duplicates or MCP conflicts, check broken configs, open the visual dashboard, or generate an HTML/Markdown audit report.
+version: 0.3.0
+description: Audit, visualize, sync, deduplicate, and safely unify plugins, skills, and MCP servers across 9 AI coding agents (Claude Code, Codex CLI, Cursor, Windsurf, Gemini CLI, OpenCode, Cline/Roo Code, DeepSeek Harness / DSH, Google Antigravity). Use when the user asks to inventory AI agent plugins/skills/MCPs, sync a skill across agents, find duplicates or MCP conflicts, check broken configs, open the visual dashboard, or generate an HTML/Markdown/SVG audit report.
 ---
 
 # Agent Plugin Inventory Skill

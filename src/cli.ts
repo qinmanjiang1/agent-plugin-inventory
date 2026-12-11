@@ -5,17 +5,19 @@ import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { runFullScan } from './analyzers/index.js';
 import { startStdioMcpServer } from './mcp/server.js';
+import { renderShareableSvgCard, renderShareableTextCard } from './reporters/card.js';
 import {
   renderConsoleScanReport,
   renderConsoleUnifyPlan,
   sanitizeReportForJson,
 } from './reporters/console.js';
 import { renderMarkdownReport } from './reporters/markdown.js';
-import type { ScanOptions, UnifyPlan } from './types.js';
+import type { AgentId, ScanOptions, UnifyPlan } from './types.js';
 import { renderOfflineHtmlReport, startDashboardServer } from './ui/server.js';
 import { applyUnifyPlan } from './unify/executor.js';
 import { buildUnifyPlan, renderUnifyPlanMarkdown } from './unify/planner.js';
 import { previewBackupRestore, restoreFromBackup } from './unify/restore.js';
+import { applySkillSyncPlan, buildSkillSyncPlan } from './unify/sync.js';
 
 interface ParsedArgs {
   command: string;
@@ -108,6 +110,21 @@ function printHelp(): void {
         --mode <link|delete> 实时生成方案时指定重复 Skill 策略（默认 link）
         --project <dir>     叠加扫描指定项目目录
         --yes               跳过交互确认（仅在已核对 --dry-run 后使用）
+
+  agent-plugin-inventory sync <skill名> --to <agent1,agent2> [--dry-run | --apply]
+      跨 Agent 一键同步 Skill：通过软链接/Junction 把已安装的 Skill 共享给其他 Agent（已有同名目录先备份）。
+      选项:
+        --to <agents>       目标 Agent 列表（逗号分隔，如 codex,cursor,windsurf,antigravity）
+        --from <agent>      指定源 Agent（默认自动优选共享池/主副本）
+        --dry-run           仅预览同步计划，不改动磁盘（默认）
+        --apply             确认后执行同步并记录日志/备份
+        --yes               跳过交互确认
+
+  agent-plugin-inventory card [选项]
+      生成不含路径/用户名/密钥的匿名体检摘要卡（适合分享到 X / GitHub / 即刻 / V2EX）。
+      选项:
+        --svg               导出为高清 SVG 卡片（默认 ./agent-audit-card.svg）
+        --out <file>        自定义 SVG 输出路径
 
   agent-plugin-inventory restore <时间戳> [选项]
       从 ~/.agent-plugin-inventory/backups/<时间戳>/ 一键还原备份文件与目录。
@@ -270,6 +287,102 @@ async function main(): Promise<void> {
     }
     for (const r of applyResult.results) {
       console.log(`  [${r.status.toUpperCase()}] ${r.actionId} (${r.kind}) ${r.targetPath} -> ${r.message}`);
+    }
+    return;
+  }
+
+  if (parsed.command === 'card' || parsed.command === 'badge') {
+    const report = runFullScan(buildScanOptions(parsed.flags));
+    if (parsed.flags.svg === true) {
+      const outPath = path.resolve(
+        typeof parsed.flags.out === 'string' ? parsed.flags.out : 'agent-audit-card.svg',
+      );
+      fs.mkdirSync(path.dirname(outPath), { recursive: true });
+      fs.writeFileSync(outPath, renderShareableSvgCard(report), 'utf8');
+      console.log(`已生成匿名体检 SVG 卡片: ${outPath}`);
+    } else {
+      console.log(renderShareableTextCard(report));
+    }
+    return;
+  }
+
+  if (parsed.command === 'sync') {
+    const skillName = parsed.positionals[0];
+    const toRaw = typeof parsed.flags.to === 'string' ? parsed.flags.to : '';
+    if (!skillName || !toRaw) {
+      console.error(
+        '用法: agent-plugin-inventory sync <skill名> --to <agent1,agent2> [--dry-run | --apply]',
+      );
+      process.exitCode = 1;
+      return;
+    }
+
+    const validAgents = new Set<AgentId>([
+      'claude-code',
+      'codex',
+      'dsh',
+      'antigravity',
+      'cursor',
+      'windsurf',
+      'gemini-cli',
+      'opencode',
+      'cline',
+      'shared',
+    ]);
+    const targets = toRaw
+      .split(',')
+      .map((s) => s.trim() as AgentId)
+      .filter(Boolean);
+    const invalid = targets.filter((t) => !validAgents.has(t));
+    if (invalid.length > 0) {
+      console.error(`不支持的目标 Agent: ${invalid.join(', ')}`);
+      process.exitCode = 1;
+      return;
+    }
+
+    const sourceAgent =
+      typeof parsed.flags.from === 'string' && validAgents.has(parsed.flags.from as AgentId)
+        ? (parsed.flags.from as AgentId)
+        : undefined;
+
+    const report = runFullScan(buildScanOptions(parsed.flags));
+    const plan = buildSkillSyncPlan(report, skillName, targets, { sourceAgent });
+
+    console.log(`Skill 跨 Agent 同步方案: ${plan.skillName}`);
+    console.log(`  主副本源 (${plan.sourceAgent}): ${plan.sourceRealPath}`);
+    for (const t of plan.targets) {
+      console.log(`  - [${t.status}] ${t.targetAgent}: ${t.targetPath} (${t.reason})`);
+    }
+
+    const isApply = parsed.flags.apply === true;
+    const isDryRun = parsed.flags['dry-run'] === true || !isApply;
+    if (isDryRun) {
+      console.log('\n(DRY-RUN 模式：未修改任何文件，确认后请加 --apply 执行)');
+      return;
+    }
+
+    const actionable = plan.targets.filter((t) => t.status !== 'already-synced');
+    if (actionable.length === 0) {
+      console.log('\n所有目标 Agent 已同步，无需修改磁盘。');
+      return;
+    }
+
+    const confirmed =
+      parsed.flags.yes === true
+        ? true
+        : await confirmPrompt(`\n即将同步到以上 ${actionable.length} 个 Agent，是否继续？`);
+    if (!confirmed) {
+      console.log('已取消同步。');
+      process.exitCode = 1;
+      return;
+    }
+
+    const res = applySkillSyncPlan(plan);
+    if (res.backupDir) {
+      console.log(`已备份冲突目录至: ${res.backupDir} (恢复命令: agent-plugin-inventory restore ${res.backupTimestamp})`);
+    }
+    for (const r of res.results) {
+      console.log(`  [${r.status.toUpperCase()}] ${r.targetAgent}: ${r.targetPath} -> ${r.message}`);
     }
     return;
   }

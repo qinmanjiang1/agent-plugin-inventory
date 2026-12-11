@@ -5,6 +5,16 @@ All notable changes to `agent-plugin-inventory` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-11
+
+### Added
+- **Expanded from 5 to 9 AI Coding Agents**: Added independent scanners for **Windsurf** (`scanners/windsurf.ts`), **Gemini CLI** (`scanners/gemini-cli.ts`, isolated from Antigravity), **OpenCode** (`scanners/opencode.ts`, with JSONC comment support), and **Cline / Roo Code** (`scanners/cline.ts`)
+- **Cross-Agent One-Click Skill Sync (`sync` CLI & Dashboard UI)**: Share any installed skill across other agents via symlinks / Windows junctions with automatic pre-change backup, audit logging, and rollback support
+- **Anonymous Shareable Audit Card (`card` / `card --svg` & Dashboard button)**: Generates privacy-safe text or dark-themed SVG summary cards with zero local paths, usernames, or secrets
+- **High-DPI Demo Screenshots in README**: Added Light Mode Overview, Dark Mode MCP Conflict Diff, Chinese Unify Studio, and Demo Audit Card visuals under `docs/images/`
+- **npm Publish Readiness**: Configured `exports`, `publishConfig`, `files`, and verified clean 89 KB tarball via `npm pack --dry-run`
+- Expanded test suite to 14 passing unit tests
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

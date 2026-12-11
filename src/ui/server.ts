@@ -3,10 +3,12 @@ import { randomBytes } from 'node:crypto';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { runFullScan } from '../analyzers/index.js';
-import type { ScanOptions, ScanReport, UnifyPlan } from '../types.js';
+import { renderShareableSvgCard } from '../reporters/card.js';
+import type { AgentId, ScanOptions, ScanReport, UnifyPlan } from '../types.js';
 import { applyUnifyPlan } from '../unify/executor.js';
 import { buildUnifyPlan } from '../unify/planner.js';
 import { restoreFromBackup } from '../unify/restore.js';
+import { applySkillSyncPlan, buildSkillSyncPlan } from '../unify/sync.js';
 import { listBackups, readRecentHistory } from '../utils/backup.js';
 import { resolveEnvPaths } from '../utils/fs-helpers.js';
 import {
@@ -110,6 +112,18 @@ export async function startDashboardServer(
         return;
       }
 
+      if (method === 'GET' && reqUrl.pathname === '/api/card.svg') {
+        const report = runFullScan(scanOptions);
+        const svg = renderShareableSvgCard(report);
+        res.writeHead(200, {
+          'Content-Type': 'image/svg+xml; charset=utf-8',
+          'Content-Disposition': 'attachment; filename="agent-audit-card.svg"',
+          'Cache-Control': 'no-store',
+        });
+        res.end(svg);
+        return;
+      }
+
       if (method === 'GET' && reqUrl.pathname === '/api/export.html') {
         const report = runFullScan(scanOptions);
         const plan = buildUnifyPlan(report, {
@@ -157,6 +171,47 @@ export async function startDashboardServer(
             return;
           }
           const result = applyUnifyPlan(body.plan, {
+            overrides: scanOptions?.overrides,
+          });
+          cachedPayload = buildLivePayload();
+          sendJson(res, 200, result);
+          return;
+        }
+
+        if (reqUrl.pathname === '/api/sync-skill') {
+          const body = (await readJsonBody(req)) as {
+            confirm?: unknown;
+            skillName?: unknown;
+            sourceAgent?: unknown;
+            targets?: unknown;
+          };
+          if (body.confirm !== 'YES') {
+            sendJson(res, 400, { error: '需要显式输入 YES 确认才能同步 Skill' });
+            return;
+          }
+          if (
+            typeof body.skillName !== 'string' ||
+            !body.skillName.trim() ||
+            !Array.isArray(body.targets) ||
+            body.targets.length === 0
+          ) {
+            sendJson(res, 400, { error: '请提供有效的 skillName 与目标 targets 列表' });
+            return;
+          }
+          const report = runFullScan(scanOptions);
+          const syncPlan = buildSkillSyncPlan(
+            report,
+            body.skillName,
+            body.targets as AgentId[],
+            {
+              overrides: scanOptions?.overrides,
+              sourceAgent:
+                typeof body.sourceAgent === 'string'
+                  ? (body.sourceAgent as AgentId)
+                  : undefined,
+            },
+          );
+          const result = applySkillSyncPlan(syncPlan, {
             overrides: scanOptions?.overrides,
           });
           cachedPayload = buildLivePayload();

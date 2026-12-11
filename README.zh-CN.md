@@ -6,9 +6,27 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 
-> **v0.2.0 Public Beta** · 本地 Web 可视化看板 + 离线交互 HTML + 通用 Skill + 只读 MCP Server · 跨平台（macOS / Windows / Linux） · 先备份再动手
+> **v0.3.0** · 本地 Web 可视化看板 + 跨 Agent 一键同步 Skill + 离线交互 HTML + 通用 Skill + 只读 MCP Server · 支持 **9 大主流 AI 编程 Agent** + `~/.agents/skills`
 
-扫描你电脑上所有 AI 编程 Agent（**Claude Code / Codex CLI / DeepSeek Harness / Google Antigravity / Cursor**）及共享池 `~/.agents/skills`，一眼看清装了哪些 **插件 / Skill / MCP / 命令**，自动揪出**重复副本、MCP 配置冲突、坏掉的配置、路径失效与 90 天僵尸项**，并提供**带完整备份与一键恢复**的安全统一方案。
+<p align="center">
+  <img src="./docs/images/dashboard-unify-zh.png" alt="Agent 插件全家桶可视化看板（中文界面与脱敏 Diff 预览）" width="100%" />
+</p>
+
+<details>
+<summary><b>查看更多界面截图：浅色全景总览、暗色 MCP 冲突对比与匿名晒图体检卡</b></summary>
+<br />
+<p align="center">
+  <img src="./docs/images/dashboard-overview-light.png" alt="可视化全景盘点总览（浅色模式）" width="100%" />
+</p>
+<p align="center">
+  <img src="./docs/images/dashboard-conflicts-dark.png" alt="重复 Skill 对比与 MCP 红绿 Diff（暗色模式）" width="100%" />
+</p>
+<p align="center">
+  <img src="./docs/images/demo-audit-card.svg" alt="匿名可分享体检摘要卡 SVG" width="760" />
+</p>
+</details>
+
+扫描并统一你电脑上所有 AI 编程 Agent（**Claude Code / Codex CLI / Cursor / Windsurf / Gemini CLI / OpenCode / Cline & Roo Code / DeepSeek Harness (DSH) / Google Antigravity**）及共享池 `~/.agents/skills`，一眼看清装了哪些 **插件 / Skill / MCP / 命令 / 规则**，支持**跨 Agent 一键同步 Skill**，自动揪出**重复副本、MCP 配置冲突、坏掉的配置、路径失效与 90 天僵尸项**，并提供**带完整备份与一键恢复**的安全统一方案。
 
 > **设计原则**：只做盘点和整合，不做通用磁盘清理；绝不删代码、绝不碰 `.env` / `.ssh` / `.git` / 私钥或用户项目源码。
 
@@ -37,7 +55,10 @@
    - **MCP 冲突检测**：自动发现同名 MCP 在不同工具里的命令、参数、URL、环境变量或请求头不一致；所有密钥类字段（API Key / Token / Secret）仅做内存哈希比对并全程打码为 `***REDACTED***`。
 3. **配置健康体检**  
    一口气查出 5 类隐患：**JSON/TOML/YAML 语法坏掉**（且扫描绝不崩溃）、**路径或软链失效**、**MCP 命令或本地脚本找不到（无法启动）**、**同工具多 Profile 版本不一致**、以及 **90 天未修改且未引用的吃灰项**（自动跳过系统内置项）。
-4. **安全“合二为一”+ 后悔一键撤回（`unify` / `restore`）**  
+4. **跨 Agent 一键同步 Skill + 匿名体检晒图卡（`sync` / `card`）**  
+   - **一键同步**：把在 Claude Code 里装好的好用 Skill，通过软链接/Junction 一键同步给 Codex、Cursor、Windsurf、Antigravity 等其他 Agent（已有同名目录会先完整备份，随时可回滚）；
+   - **匿名晒图卡**：一键导出不含任何本地路径、用户名和密钥的精致 SVG/文本体检卡，直接发 X / 即刻 / V2EX / GitHub 分享。
+5. **安全“合二为一”+ 后悔一键撤回（`unify` / `restore`）**  
    - `unify --dry-run` 严格零落盘，先打印拟改动文件清单和脱敏行级 Diff；
    - `unify --apply` 必须人工输入 `yes` 确认，**先完整备份并校验成功再动手**：重复 Skill 默认保留主副本并把其他位置换成软链接（Windows 为目录 Junction，无需管理员权限），冲突 MCP 自动对齐并保留原注释与原密钥，全程记入操作日志 `history.jsonl`；
    - 改完不满意？一条 `restore <时间戳>` 命令**原样恢复如初**。
@@ -48,6 +69,12 @@
 
 环境要求：**Node.js >= 20**
 
+### 方式一：一行 `npx` 免安装直开 *(发布到 npm 后可用)*
+```bash
+npx agent-plugin-inventory ui
+```
+
+### 方式二：从源码直接运行
 ```bash
 # 1. 克隆并构建
 git clone https://github.com/qinmanjiang1/agent-plugin-inventory.git
@@ -58,12 +85,13 @@ npm run build
 # 2. 启动本机可视化 Web 看板（仅监听 127.0.0.1，自动打开浏览器，直观查看全部插件/冲突/体检）
 node dist/cli.js ui
 
-# 3. 或者命令行只读盘点 / 导出可双击打开的离线交互 HTML 报告
+# 3. 或者命令行只读盘点 / 导出离线交互 HTML / 导出匿名晒图 SVG 卡片
 node dist/cli.js scan
 node dist/cli.js report --html      # 生成 ./agent-plugin-report.html
-node dist/cli.js report             # 生成 ./agent-plugin-report.md
+node dist/cli.js card --svg         # 生成匿名 ./agent-audit-card.svg
 
-# 4. 预览一键统一方案（严格零落盘，不改、不新建任何文件）
+# 4. 跨 Agent 同步 Skill 或预览一键统一方案（默认严格零落盘）
+node dist/cli.js sync code-review --to codex,cursor,windsurf --dry-run
 node dist/cli.js unify --dry-run
 ```
 
@@ -116,6 +144,10 @@ agent-plugin-inventory scan
 | **DeepSeek Harness (DSH)** | `src/scanners/dsh.ts` | `~/.dsh/{skills/,plugins/,profiles/*/{package.json,cordis.yml,cordis.patch.yml},storages/mcp_connector.json}` | 多 Profile 聚合插件、Profile 版本漂移、Skill、MCP | Windows 真机实测 + 单测 |
 | **Google Antigravity** | `src/scanners/antigravity.ts` | `~/.gemini/config/{mcp_config.json,plugins/,skills/}`、兼容 `~/.gemini/antigravity/mcp_config.json` | 插件、内嵌 MCP、内嵌 Skill 统计、独立 Skill、MCP | Windows 真机实测 + 单测 |
 | **Cursor** | `src/scanners/cursor.ts` | `~/.cursor/{mcp.json,skills/,rules/,extensions/}` 及平台 `Cursor/User` 目录 | 扩展、Skill、规则、MCP | 标准路径 + 单元测试 |
+| **Windsurf** | `src/scanners/windsurf.ts` | `~/.codeium/windsurf/{mcp_config.json,skills/,memories/}`（`--project` 加扫 `.windsurf/`） | Skill、规则、工作流、MCP | 标准路径 + 单元测试 |
+| **Gemini CLI** | `src/scanners/gemini-cli.ts` | `~/.gemini/{settings.json,extensions/,skills/}`（与 Antigravity `~/.gemini/config/` 隔离不重算） | 扩展、内嵌 MCP、Skill、MCP | 标准路径 + 单元测试 |
+| **OpenCode** | `src/scanners/opencode.ts` | `~/.config/opencode/{opencode.json,opencode.jsonc,skills/,plugins/,commands/}` | JSONC MCP、插件、Skill、命令 | 标准路径 + 单元测试 |
+| **Cline / Roo Code** | `src/scanners/cline.ts` | VS Code `globalStorage/{saoudrizwan.claude-dev,rooveterinaryinc.roo-cline}/settings/`、`~/.cline/skills/`、`~/.roo/skills/` | MCP、Skill、`.clinerules` / `.roo/rules` | 标准路径 + 单元测试 |
 | **共享 Skill 池** | `src/scanners/shared-agents.ts` | `~/.agents/skills/`、`~/.agents/.skill-lock.json` | 跨 Agent 共享源（按 `realpath` 识别软链/Junction） | Windows 真机实测 + 单测 |
 
 ---
@@ -167,6 +199,8 @@ cp -r skills/agent-plugin-inventory ~/.agents/skills/
 | `agent-plugin-inventory mcp [--project <dir>]` | 启动只读 stdio MCP Server，供各大 Harness 在对话中直接查询 | 否（只读） |
 | `agent-plugin-inventory unify --dry-run [--save-plan <dir>] [--mode link\|delete]` | 预览统一方案与脱敏行级 Diff；加 `--save-plan` 才导出 JSON+MD 方案 | 否（默认严格零落盘） |
 | `agent-plugin-inventory unify --apply [--plan <file>] [--mode link\|delete]` | 交互输入 `yes` 确认后：先备份校验 → 执行软链/去重/无损更新 MCP → 记审计日志 | 是（需人工确认） |
+| `agent-plugin-inventory sync <skill> --to <a,b> [--dry-run \| --apply]` | 跨 Agent 一键软链同步 Skill（已有同名目录先备份） | `--dry-run` 否 / 确认后是 |
+| `agent-plugin-inventory card [--svg] [--out <file>]` | 生成不含路径/用户名/密钥的匿名体检摘要卡（支持 SVG 晒图） | 仅 `--svg` 写卡片 |
 | `agent-plugin-inventory restore <时间戳> [--dry-run]` | 从指定备份批次一键原样还原目录、软链与配置文件 | `--dry-run` 否 / 确认后是 |
 
 ---

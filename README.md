@@ -6,9 +6,27 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 
-> **v0.2.0 Public Beta** · Visual Web Dashboard + CLI + Universal Agent Skill + Read-Only MCP Server · Cross-platform (macOS / Windows / Linux) · Backup-first & instant rollback
+> **v0.3.0** · Visual Web Dashboard + Cross-Agent Skill Sync + CLI + Universal Agent Skill + Read-Only MCP Server · Supports **9 AI Coding Agents** + `~/.agents/skills`
 
-Scan all AI coding agents on your machine (**Claude Code**, **Codex CLI**, **DeepSeek Harness / DSH**, **Google Antigravity**, **Cursor**) plus the shared `~/.agents/skills` pool. Instantly inventory every **Plugin / Skill / MCP Server / Command**, detect **duplicate installs, MCP config conflicts, broken configs, dead paths, and 90-day stale items**, and apply a **safe, backed-up unification plan** with one-command rollback.
+<p align="center">
+  <img src="./docs/images/dashboard-overview-light.png" alt="Agent Plugin Inventory Visual Dashboard (Light)" width="100%" />
+</p>
+
+<details>
+<summary><b>More Screenshots: Dark Mode MCP Conflict Diff, Unify Studio & Shareable Audit Card</b></summary>
+<br />
+<p align="center">
+  <img src="./docs/images/dashboard-conflicts-dark.png" alt="Duplicate Comparison & Redacted MCP Conflict Diff (Dark Mode)" width="100%" />
+</p>
+<p align="center">
+  <img src="./docs/images/dashboard-unify-zh.png" alt="Unify Studio with Redacted Diffs & Backup Preview (Chinese UI)" width="100%" />
+</p>
+<p align="center">
+  <img src="./docs/images/demo-audit-card.svg" alt="Anonymous Shareable Audit Card SVG" width="760" />
+</p>
+</details>
+
+Scan and unify all AI coding agents on your machine (**Claude Code**, **Codex CLI**, **Cursor**, **Windsurf**, **Gemini CLI**, **OpenCode**, **Cline / Roo Code**, **DeepSeek Harness / DSH**, **Google Antigravity**) plus the shared `~/.agents/skills` pool. Instantly inventory every **Plugin / Skill / MCP Server / Command / Rule**, sync skills across agents in one click, catch **duplicates, MCP conflicts, broken configs, dead paths, and 90-day stale items**, and apply a **safe, backed-up unification plan** with one-command rollback.
 
 > **Scope & Safety Boundary**: Built strictly for inventory and config unification—not general disk cleanup. Never touches `.env`, `.ssh`, `.git`, private keys, or your project source code.
 
@@ -25,10 +43,11 @@ If you run 2–5 AI coding agents side-by-side, config drift builds up fast:
 `agent-plugin-inventory` turns this into a deterministic, auditable workflow: **Scan → Dry-Run Diff → Verified Backup → Confirmed Apply → Instant Restore**.
 
 ### What It Does in Plain English
-- **Full Panorama (`scan` / `report`)**: Lists every plugin, skill, MCP server, and command installed across all 5 agents in seconds—and exports a clean, redacted Markdown report.
+- **Full Panorama across 9 Agents (`ui` / `scan` / `report`)**: Opens a local visual dashboard (or exports an offline HTML/Markdown report) listing every plugin, skill, MCP server, rule, and command in seconds.
+- **Cross-Agent Skill Sync (`sync` or Dashboard button)**: Share any installed skill from one agent to others via symlinks/Windows junctions (backing up any existing target first)—turning a periodic audit tool into a daily workflow booster.
 - **Duplicate & Conflict Catcher**: Spots redundant skill copies (while recognizing already-symlinked shared skills) and pinpoints line-level MCP config drift without ever exposing API keys.
-- **Config Health Check**: Catches broken JSON/TOML/YAML files, dead paths, unlaunchable MCP commands/scripts, multi-profile version drift, and 90-day stale items.
-- **Safe Unify & Instant Undo (`unify` / `restore`)**: Preview first with zero disk writes; after you confirm `yes`, backs up everything before deduplicating skills via symlinks/junctions and syncing MCP configs (preserving comments and secrets)—with one-command rollback anytime.
+- **Config Health Check & Shareable Card (`card`)**: Catches broken JSON/TOML/YAML files, dead paths, unlaunchable MCPs, multi-profile drift, and 90-day stale items—plus generates an anonymous SVG/text audit card safe to share on X/GitHub/Reddit.
+- **Safe Unify & Instant Undo (`unify` / `restore`)**: Preview first with zero disk writes; after explicit `YES` confirmation, backs up everything before deduplicating skills and syncing MCP configs (preserving comments and secrets)—with one-command rollback anytime.
 
 ---
 
@@ -36,6 +55,12 @@ If you run 2–5 AI coding agents side-by-side, config drift builds up fast:
 
 Requires **Node.js >= 20**.
 
+### Zero-Install via `npx` *(once published on npm)*
+```bash
+npx agent-plugin-inventory ui
+```
+
+### Or Run Directly from Source
 ```bash
 # 1. Clone and build
 git clone https://github.com/qinmanjiang1/agent-plugin-inventory.git
@@ -46,12 +71,13 @@ npm run build
 # 2. Launch the Visual Web Dashboard (opens browser on 127.0.0.1, read-only until confirmed)
 node dist/cli.js ui
 
-# 3. Or run terminal read-only inventory / export offline interactive HTML report
+# 3. Or run terminal read-only inventory / export offline interactive HTML / shareable audit card
 node dist/cli.js scan
 node dist/cli.js report --html      # writes ./agent-plugin-report.html (double-click to view)
-node dist/cli.js report             # writes ./agent-plugin-report.md
+node dist/cli.js card --svg         # writes anonymous ./agent-audit-card.svg
 
-# 4. Preview the unification plan & redacted diff (strictly zero disk writes)
+# 4. Sync a skill across agents or preview unification (zero disk writes)
+node dist/cli.js sync code-review --to codex,cursor,windsurf --dry-run
 node dist/cli.js unify --dry-run
 ```
 
@@ -77,6 +103,10 @@ agent-plugin-inventory scan
 | **DeepSeek Harness (DSH)** | `src/scanners/dsh.ts` | `~/.dsh/{skills/,plugins/,profiles/*/{package.json,cordis.yml,cordis.patch.yml},storages/mcp_connector.json}` | Multi-profile aggregated plugins, profile version drift, Skills, MCPs | Live Windows + unit tests |
 | **Google Antigravity** | `src/scanners/antigravity.ts` | `~/.gemini/config/{mcp_config.json,plugins/,skills/}` (plus `~/.gemini/antigravity/mcp_config.json`) | Plugins, bundled MCPs & Skill counts, standalone Skills, MCPs | Live Windows + unit tests |
 | **Cursor** | `src/scanners/cursor.ts` | `~/.cursor/{mcp.json,skills/,rules/,extensions/}` + OS `Cursor/User` config dir | Extensions, Skills, Rules, MCPs | Standard paths + unit tests |
+| **Windsurf** | `src/scanners/windsurf.ts` | `~/.codeium/windsurf/{mcp_config.json,skills/,memories/}` (`--project` adds `.windsurf/`) | Skills, Rules, Workflows, MCPs | Standard paths + unit tests |
+| **Gemini CLI** | `src/scanners/gemini-cli.ts` | `~/.gemini/{settings.json,extensions/,skills/}` (isolated from Antigravity `~/.gemini/config/`) | Extensions, bundled MCPs, Skills, MCPs | Standard paths + unit tests |
+| **OpenCode** | `src/scanners/opencode.ts` | `~/.config/opencode/{opencode.json,opencode.jsonc,skills/,plugins/,commands/}` | JSONC MCPs, Plugins, Skills, Commands | Standard paths + unit tests |
+| **Cline / Roo Code** | `src/scanners/cline.ts` | VS Code `globalStorage/{saoudrizwan.claude-dev,rooveterinaryinc.roo-cline}/settings/`, `~/.cline/skills/`, `~/.roo/skills/` | MCPs, Skills, `.clinerules` / `.roo/rules` | Standard paths + unit tests |
 | **Shared Skill Pool** | `src/scanners/shared-agents.ts` | `~/.agents/skills/`, `~/.agents/.skill-lock.json` | Canonical shared skills (`realpath` symlink/junction aware) | Live Windows + unit tests |
 
 ---
@@ -146,6 +176,8 @@ Exposes 4 strictly read-only, secret-redacted tools (`scan_inventory`, `get_dupl
 | `agent-plugin-inventory mcp [--project <dir>]` | Starts read-only stdio JSON-RPC 2.0 MCP server for any MCP harness | No |
 | `agent-plugin-inventory unify --dry-run [--save-plan <dir>] [--mode link\|delete]` | Prints unification plan & redacted line diffs; pass `--save-plan` to export JSON + Markdown | No (strict zero-write) |
 | `agent-plugin-inventory unify --apply [--plan <file>] [--mode link\|delete]` | Prompts for explicit `yes`, backs up & verifies every target, applies changes, and logs to `history.jsonl` | Yes (confirmed) |
+| `agent-plugin-inventory sync <skill> --to <a,b> [--dry-run \| --apply]` | Syncs an installed skill to target agents via symlinks/junctions (backs up existing targets first) | `--dry-run`: No / Apply: Yes |
+| `agent-plugin-inventory card [--svg] [--out <file>]` | Generates an anonymous shareable audit card (zero paths, zero usernames, zero secrets) | SVG only with `--svg` |
 | `agent-plugin-inventory restore <timestamp> [--dry-run]` | Restores files, directories, and symlinks from a backup batch | `--dry-run`: No / Apply: Yes |
 
 ---

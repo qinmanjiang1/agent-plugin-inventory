@@ -59,6 +59,11 @@ export interface ResolvedEnvPaths {
   geminiDir: string;
   cursorDir: string;
   cursorUserDir: string;
+  windsurfDir: string;
+  opencodeDir: string;
+  clineDir: string;
+  rooDir: string;
+  vscodeUserDir: string;
   sharedAgentsDir: string;
   stateDir: string;
 }
@@ -70,21 +75,29 @@ export function resolveEnvPaths(overrides?: AgentPathOverrides): ResolvedEnvPath
   let defaultAppData: string;
   let defaultLocalAppData: string;
   let defaultCursorUserDir: string;
+  let defaultVscodeUserDir: string;
+  let defaultOpencodeDir: string;
 
   if (platform === 'win32') {
     defaultAppData = process.env.APPDATA ?? path.join(homeDir, 'AppData', 'Roaming');
     defaultLocalAppData =
       process.env.LOCALAPPDATA ?? path.join(homeDir, 'AppData', 'Local');
     defaultCursorUserDir = path.join(defaultAppData, 'Cursor', 'User');
+    defaultVscodeUserDir = path.join(defaultAppData, 'Code', 'User');
+    defaultOpencodeDir = path.join(homeDir, '.config', 'opencode');
   } else if (platform === 'darwin') {
     defaultAppData = path.join(homeDir, 'Library', 'Application Support');
     defaultLocalAppData = path.join(homeDir, 'Library', 'Caches');
     defaultCursorUserDir = path.join(defaultAppData, 'Cursor', 'User');
+    defaultVscodeUserDir = path.join(defaultAppData, 'Code', 'User');
+    defaultOpencodeDir = path.join(homeDir, '.config', 'opencode');
   } else {
     defaultAppData = process.env.XDG_CONFIG_HOME ?? path.join(homeDir, '.config');
     defaultLocalAppData =
       process.env.XDG_DATA_HOME ?? path.join(homeDir, '.local', 'share');
     defaultCursorUserDir = path.join(defaultAppData, 'Cursor', 'User');
+    defaultVscodeUserDir = path.join(defaultAppData, 'Code', 'User');
+    defaultOpencodeDir = path.join(defaultAppData, 'opencode');
   }
 
   const appDataDir = path.resolve(overrides?.appDataDir ?? defaultAppData);
@@ -103,6 +116,13 @@ export function resolveEnvPaths(overrides?: AgentPathOverrides): ResolvedEnvPath
     geminiDir: path.resolve(overrides?.geminiDir ?? path.join(homeDir, '.gemini')),
     cursorDir: path.resolve(overrides?.cursorDir ?? path.join(homeDir, '.cursor')),
     cursorUserDir: path.resolve(overrides?.cursorUserDir ?? defaultCursorUserDir),
+    windsurfDir: path.resolve(
+      overrides?.windsurfDir ?? path.join(homeDir, '.codeium', 'windsurf'),
+    ),
+    opencodeDir: path.resolve(overrides?.opencodeDir ?? defaultOpencodeDir),
+    clineDir: path.resolve(overrides?.clineDir ?? path.join(homeDir, '.cline')),
+    rooDir: path.resolve(overrides?.rooDir ?? path.join(homeDir, '.roo')),
+    vscodeUserDir: path.resolve(overrides?.vscodeUserDir ?? defaultVscodeUserDir),
     sharedAgentsDir: path.resolve(
       overrides?.sharedAgentsDir ?? path.join(homeDir, '.agents'),
     ),

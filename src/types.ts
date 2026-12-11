@@ -4,6 +4,10 @@ export type AgentId =
   | 'dsh'
   | 'antigravity'
   | 'cursor'
+  | 'windsurf'
+  | 'gemini-cli'
+  | 'opencode'
+  | 'cline'
   | 'shared';
 
 export type RealAgentId = Exclude<AgentId, 'shared'>;
@@ -272,6 +276,11 @@ export interface AgentPathOverrides {
   geminiDir?: string;
   cursorDir?: string;
   cursorUserDir?: string;
+  windsurfDir?: string;
+  opencodeDir?: string;
+  clineDir?: string;
+  rooDir?: string;
+  vscodeUserDir?: string;
   sharedAgentsDir?: string;
   stateDir?: string;
 }

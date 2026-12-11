@@ -1,12 +1,15 @@
 {
   "name": "agent-plugin-inventory",
-  "version": "0.2.0",
-  "description": "Visual dashboard, CLI, Skill, and read-only MCP server to inventory, audit, deduplicate, and safely unify AI coding agent plugins, skills, and MCP configs.",
+  "version": "0.3.0",
+  "description": "Visual Web Dashboard, CLI, Universal Skill, and Read-Only MCP Server to audit, sync, deduplicate, and safely unify plugins/skills/MCPs across 9 AI coding agents.",
   "type": "module",
   "bin": {
     "agent-plugin-inventory": "./dist/cli.js"
   },
   "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
   "files": [
     "dist",
     "skills",
@@ -14,6 +17,9 @@
     "README.zh-CN.md",
     "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts",
@@ -29,6 +35,11 @@
     "cursor",
     "antigravity",
     "dsh",
+    "windsurf",
+    "opencode",
+    "gemini-cli",
+    "cline",
+    "roo-code",
     "skills",
     "plugin-manager",
     "cli"

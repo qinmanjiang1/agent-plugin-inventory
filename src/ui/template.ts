@@ -358,6 +358,7 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
     </div>
     <div class="actions">
       <button id="btn-rescan" style="display:none">↻ <span data-i18n="rescan">重新扫描</span></button>
+      <a id="btn-card" class="btn" style="display:none" href="/api/card.svg" download="agent-audit-card.svg">✦ <span data-i18n="exportCard">匿名体检卡</span></a>
       <a id="btn-export" class="btn" style="display:none" href="/api/export.html" download="agent-plugin-report.html">⬇ <span data-i18n="exportHtml">导出离线 HTML</span></a>
       <button id="btn-lang">EN / 中文</button>
       <button id="btn-theme">☀ / ☾</button>
@@ -396,7 +397,11 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
       liveMode: '本机实时模式 (127.0.0.1)',
       staticMode: '离线只读报告',
       rescan: '重新扫描',
+      exportCard: '匿名体检卡',
       exportHtml: '导出离线 HTML',
+      syncBtn: '同步到其他 Agent',
+      syncModalTitle: '跨 Agent 一键同步 Skill',
+      syncModalDesc: '勾选目标 Agent 后，将在目标目录创建指向当前主副本的软链接/Junction（如目标已有同名目录会先完整备份）。',
       kpiAgents: '已探测 Agent',
       kpiTotal: '盘点总条目',
       kpiShared: '已软链共享',
@@ -462,7 +467,11 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
       liveMode: 'Local Live Mode (127.0.0.1)',
       staticMode: 'Offline Read-Only Report',
       rescan: 'Rescan',
+      exportCard: 'Share Card (SVG)',
       exportHtml: 'Export Offline HTML',
+      syncBtn: 'Sync',
+      syncModalTitle: 'Sync Skill Across Agents',
+      syncModalDesc: 'Select target agents to create a symlink/junction pointing to this skill (existing target folders are backed up first).',
       kpiAgents: 'Detected Agents',
       kpiTotal: 'Total Items',
       kpiShared: 'Symlink Shared',
@@ -526,8 +535,15 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
   };
 
   let state = JSON.parse(document.getElementById('inventory-data').textContent);
-  let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
-  let activeTab = 'inventory';
+  const urlParams = new URLSearchParams(window.location.search || '');
+  let lang = urlParams.get('lang') === 'en' || urlParams.get('lang') === 'zh'
+    ? urlParams.get('lang')
+    : ((navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en');
+  if (urlParams.get('theme') === 'dark' || urlParams.get('theme') === 'light') {
+    document.documentElement.setAttribute('data-theme', urlParams.get('theme'));
+  }
+  const initTab = urlParams.get('tab');
+  let activeTab = ['inventory', 'dup', 'health', 'unify', 'backups'].includes(initTab) ? initTab : 'inventory';
   let filterAgent = 'all';
   let filterType = 'all';
   let filterStatus = 'all';
@@ -588,6 +604,7 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
     document.getElementById('meta-platform').textContent = state.report.platform + (state.report.projectDir ? ' · ' + state.report.projectDir : '');
 
     document.getElementById('btn-rescan').style.display = state.mode === 'live' ? 'inline-flex' : 'none';
+    document.getElementById('btn-card').style.display = state.mode === 'live' ? 'inline-flex' : 'none';
     document.getElementById('btn-export').style.display = state.mode === 'live' ? 'inline-flex' : 'none';
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       el.textContent = t(el.getAttribute('data-i18n'));
@@ -737,8 +754,11 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
         if (it.bundledSkills && it.bundledSkills.length) extras.push('<span class="tag">+' + it.bundledSkills.length + ' skills</span>');
 
         const loc = it.installPath || it.configPath || '-';
+        const syncActionBtn = state.mode === 'live' && it.type === 'skill' && !it.ownedBy && it.installPath
+          ? '<button class="copy-btn" data-sync-skill="' + esc(it.name) + '" data-sync-agent="' + esc(it.agent) + '">' + esc(t('syncBtn')) + '</button>'
+          : '';
         html += '<tr>' +
-          '<td><strong>' + esc(it.name) + '</strong>' + (extras.length ? '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">' + extras.join('') + '</div>' : '') + '</td>' +
+          '<td><strong>' + esc(it.name) + '</strong>' + syncActionBtn + (extras.length ? '<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">' + extras.join('') + '</div>' : '') + '</td>' +
           '<td><span class="tag">' + esc(it.agent) + '</span></td>' +
           '<td><span class="tag blue">' + esc(it.type) + '</span></td>' +
           '<td class="mono">' + esc(it.version) + '</td>' +
@@ -768,6 +788,9 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
     });
     root.querySelectorAll('[data-copy]').forEach((el) => {
       el.onclick = () => copyText(el.getAttribute('data-copy'));
+    });
+    root.querySelectorAll('[data-sync-skill]').forEach((el) => {
+      el.onclick = () => openConfirmModal('sync', el.getAttribute('data-sync-skill'), el.getAttribute('data-sync-agent'));
     });
   }
 
@@ -970,8 +993,8 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
     });
   }
 
-  function openConfirmModal(kind, timestamp) {
-    pendingModalAction = { kind, timestamp };
+  function openConfirmModal(kind, param1, param2) {
+    pendingModalAction = { kind, param1, param2 };
     const modal = document.getElementById('modal');
     const title = document.getElementById('modal-title');
     const desc = document.getElementById('modal-desc');
@@ -992,7 +1015,20 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
       title.textContent = t('confirmApplyTitle');
       desc.textContent = t('confirmApplyDesc');
       list.innerHTML = selected.map((a) => '<div>[' + esc(a.kind) + '] ' + esc(a.targetPath) + '</div>').join('');
+    } else if (kind === 'sync') {
+      const skillName = param1;
+      const sourceAgent = param2;
+      title.textContent = t('syncModalTitle') + ': ' + skillName;
+      desc.textContent = t('syncModalDesc');
+      const targetCandidates = state.report.agents.filter((a) => a.agent !== sourceAgent);
+      list.innerHTML = targetCandidates.map((a) =>
+        '<label style="display:flex;align-items:center;gap:8px;margin:4px 0;cursor:pointer;font-family:var(--font-sans);">' +
+          '<input type="checkbox" class="sync-target-cb" value="' + esc(a.agent) + '"' + (a.installed ? ' checked' : '') + ' />' +
+          '<span><strong>' + esc(a.displayName) + '</strong> (' + esc(a.agent) + ') ' + (a.installed ? '✓' : '— ' + esc(t('notInstalled'))) + '</span>' +
+        '</label>'
+      ).join('');
     } else {
+      const timestamp = param1;
       const b = state.backups.find((x) => x.timestamp === timestamp);
       title.textContent = t('confirmRestoreTitle') + ' (' + timestamp + ')';
       desc.textContent = t('confirmRestoreDesc');
@@ -1020,7 +1056,7 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
 
   async function executeModalAction() {
     if (!pendingModalAction) return;
-    const { kind, timestamp } = pendingModalAction;
+    const { kind, param1, param2 } = pendingModalAction;
     try {
       let res;
       if (kind === 'apply') {
@@ -1029,18 +1065,28 @@ export function renderVisualDashboardHtml(payload: DashboardPayload): string {
           headers: { 'Content-Type': 'application/json', 'X-Inventory-Token': state.csrfToken || '' },
           body: JSON.stringify({ confirm: 'YES', plan: state.plan })
         });
+      } else if (kind === 'sync') {
+        const targets = Array.from(document.querySelectorAll('.sync-target-cb:checked')).map((el) => el.value);
+        if (targets.length === 0) throw new Error('请至少选择一个目标 Agent');
+        res = await fetch('/api/sync-skill', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Inventory-Token': state.csrfToken || '' },
+          body: JSON.stringify({ confirm: 'YES', skillName: param1, sourceAgent: param2, targets })
+        });
       } else {
         res = await fetch('/api/restore', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'X-Inventory-Token': state.csrfToken || '' },
-          body: JSON.stringify({ confirm: 'YES', timestamp })
+          body: JSON.stringify({ confirm: 'YES', timestamp: param1 })
         });
       }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Request failed');
       closeModal();
       await reloadLiveData();
-      showToast(kind === 'apply' ? 'Backup & Apply OK (' + data.backupTimestamp + ')' : 'Restore OK (' + timestamp + ')');
+      if (kind === 'apply') showToast('Backup & Apply OK (' + data.backupTimestamp + ')');
+      else if (kind === 'sync') showToast('Synced ' + param1 + ' OK');
+      else showToast('Restore OK (' + param1 + ')');
     } catch (err) {
       showToast('Error: ' + (err.message || err));
     }

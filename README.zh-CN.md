@@ -1,0 +1,154 @@
+# Agent 插件全家桶盘点器 (`agent-plugin-inventory`)
+
+[English](./README.md) | **简体中文**
+
+[![CI](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
+
+> **v0.1.0 Public Beta** · TypeScript + Node.js CLI · 跨平台（macOS / Windows / Linux） · 默认只读 · 密钥零泄露 · 先备份再动手
+
+扫描你电脑上所有 AI 编程 Agent（**Claude Code / Codex CLI / DeepSeek Harness / Google Antigravity / Cursor**）及共享池 `~/.agents/skills`，一眼看清装了哪些 **插件 / Skill / MCP / 命令**，自动揪出**重复副本、MCP 配置冲突、坏掉的配置、路径失效与 90 天僵尸项**，并提供**带完整备份与一键恢复**的安全统一方案。
+
+> **设计原则**：只做盘点和整合，不做通用磁盘清理；绝不删代码、绝不碰 `.env` / `.ssh` / `.git` / 私钥或用户项目源码。
+
+---
+
+## 为什么做这个工具？
+
+同时用 2～5 个 AI 编程 Agent 时，很快就会遇到这些真实痛点：
+- 同一个 Skill 在 Claude Code、Codex、DSH、Antigravity 里各拷了一份，改了一个忘了同步另外三个；
+- 同一个 MCP Server 在不同工具里 `args` / 环境变量写法漂移，其中一个悄悄起不来；
+- 手改 `mcp_config.json` 或 `config.toml` 少了个逗号，找半天不知道坏在哪；
+- 想清理又不敢随便删，怕删完另一个 Agent 挂掉、或者把原配置文件里的 API Key 和注释搞丢。
+
+`agent-plugin-inventory` 专门把这件事做成**先体检、再干跑预览、再备份执行、随时一键回滚**的工程化流程。
+
+---
+
+## 30 秒快速上手
+
+环境要求：**Node.js >= 20**
+
+```bash
+# 1. 克隆并构建
+git clone https://github.com/qinmanjiang1/agent-plugin-inventory.git
+cd agent-plugin-inventory
+npm install
+npm run build
+
+# 2. 立即进行一次 100% 只读盘点（不改任何文件）
+node dist/cli.js scan
+
+# 3. 生成人类可读 Markdown 报告（./agent-plugin-report.md）
+node dist/cli.js report
+
+# 4. 预览一键统一方案（严格零落盘，不改、不新建任何文件）
+node dist/cli.js unify --dry-run
+```
+
+想要在任意目录直接输入 `agent-plugin-inventory`，运行一次全局链接即可：
+
+```bash
+npm link
+agent-plugin-inventory scan
+```
+
+> 详细图文实战步骤、自定义编辑方案与 FAQ 请看：**[保姆级实战教程 (docs/TUTORIAL.md)](./docs/TUTORIAL.md)**
+
+---
+
+## 真实终端效果一览
+
+```text
+====================================================================
+  Agent 插件全家桶盘点报告 (agent-plugin-inventory)
+====================================================================
+扫描时间: 2026-12-11T11:09:36.432Z | 平台: win32
+已检测 Agent: 3/5 | 条目总数: 92 | 已共享: 3 | 重复项: 0 | MCP 冲突: 0 | 健康问题: 5
+
+【1. Agent 探测状态（按 Agent 分组）】
+  - Claude Code [claude-code]: 未安装 / 未找到
+  - Codex CLI [codex]: 已安装 (1 项)
+  - DeepSeek Harness (DSH) [dsh]: 已安装 (39 项)
+  - Google Antigravity [antigravity]: 已安装 (16 项)
+  - Cursor [cursor]: 未安装 / 未找到
+  - 共享 Skill 池 (~/.agents) [shared]: 已安装 (36 项)
+
+【2. 已通过软链接统一共享 (3 项，不计入重复)】
+  - [skill] orca-cli -> Agent: antigravity, shared | 实体路径: ~/.agents/skills/orca-cli
+
+【5. 健康检查 (5 项)】
+  - [警告] (dsh) dsh-browser-cdp: 同 Agent 多 Profile 版本不一致 (acp=1.27.4, desktop=1.28.0)
+  - [警告] (shared) motion-web: 长期未用：已 90 天未修改且未被显式引用/启用
+```
+
+---
+
+## 支持的 Agent 与探测路径
+
+探测原则：**只读真实存在的路径，绝不编造路径**；未检测到时如实标「未安装 / 未找到」。
+
+| Agent | 独立扫描器 | 跨平台探测路径 | 盘点内容 | 当前验证状态 |
+| :--- | :--- | :--- | :--- | :--- |
+| **Claude Code** | `src/scanners/claude-code.ts` | `~/.claude.json`、`~/.claude/{settings.json,plugins/,skills/,commands/}`（`--project` 加扫 `.mcp.json`、`.claude/`） | 插件、内嵌 MCP、Skill、命令、用户 MCP | 标准路径 + 单元测试 |
+| **Codex CLI** | `src/scanners/codex.ts` | `~/.codex/{config.toml,plugins/,skills/}`（`--project` 加扫 `.codex/`） | 插件、Skill（区分 `.system` 内置）、MCP | Windows 真机实测 + 单测 |
+| **DeepSeek Harness (DSH)** | `src/scanners/dsh.ts` | `~/.dsh/{skills/,plugins/,profiles/*/{package.json,cordis.yml,cordis.patch.yml},storages/mcp_connector.json}` | 多 Profile 聚合插件、Profile 版本漂移、Skill、MCP | Windows 真机实测 + 单测 |
+| **Google Antigravity** | `src/scanners/antigravity.ts` | `~/.gemini/config/{mcp_config.json,plugins/,skills/}`、兼容 `~/.gemini/antigravity/mcp_config.json` | 插件、内嵌 MCP、内嵌 Skill 统计、独立 Skill、MCP | Windows 真机实测 + 单测 |
+| **Cursor** | `src/scanners/cursor.ts` | `~/.cursor/{mcp.json,skills/,rules/,extensions/}` 及平台 `Cursor/User` 目录 | 扩展、Skill、规则、MCP | 标准路径 + 单元测试 |
+| **共享 Skill 池** | `src/scanners/shared-agents.ts` | `~/.agents/skills/`、`~/.agents/.skill-lock.json` | 跨 Agent 共享源（按 `realpath` 识别软链/Junction） | Windows 真机实测 + 单测 |
+
+---
+
+## 完整命令速查
+
+| 命令 | 说明 | 是否修改磁盘 |
+| :--- | :--- | :--- |
+| `agent-plugin-inventory scan [--project <dir>] [--include-builtin] [--json]` | 只读扫描并输出总表、重复清单、MCP 冲突与健康检查 | 否（只读） |
+| `agent-plugin-inventory report [--out <file>] [--project <dir>]` | 生成完整脱敏 Markdown 报告（默认 `./agent-plugin-report.md`） | 仅写报告文件 |
+| `agent-plugin-inventory unify --dry-run [--save-plan <dir>] [--mode link\|delete]` | 预览统一方案与脱敏行级 Diff；加 `--save-plan` 才导出 JSON+MD 方案 | 否（默认严格零落盘） |
+| `agent-plugin-inventory unify --apply [--plan <file>] [--mode link\|delete]` | 交互输入 `yes` 确认后：先备份校验 → 执行软链/去重/无损更新 MCP → 记审计日志 | 是（需人工确认） |
+| `agent-plugin-inventory restore <时间戳> [--dry-run]` | 从指定备份批次一键原样还原目录、软链与配置文件 | `--dry-run` 否 / 确认后是 |
+
+---
+
+## 备份位置、审计日志与一键恢复
+
+- **自动备份目录**：
+  - macOS / Linux：`~/.agent-plugin-inventory/backups/<YYYYMMDD-HHmmss>/`
+  - Windows：`%USERPROFILE%\.agent-plugin-inventory\backups\<YYYYMMDD-HHmmss>\`
+  - 每次执行前完整复制原文件/目录并生成 `manifest.json`，**备份完整性校验通过后才允许修改或删除**。
+- **操作审计日志**：`~/.agent-plugin-inventory/history.jsonl`（每条记录时间、动作、路径、结果与备份目录）。
+- **一键恢复**：
+  ```bash
+  # 先干跑确认恢复清单
+  agent-plugin-inventory restore 20261211-193000 --dry-run
+  # 确认无损还原
+  agent-plugin-inventory restore 20261211-193000
+  ```
+- **手动恢复**：打开对应备份目录下的 `manifest.json`，将 `backupPath` 复制回 `originalPath` 即可。
+
+---
+
+## 安全红线与脱敏机制
+
+1. **默认只读**：`scan` 与 `unify --dry-run` 严格零落盘；非交互终端默认拒绝 `--apply`。
+2. **敏感路径硬拦截**：内置 `isForbiddenPath` / `assertSafePath` 守卫，严禁触碰 `.env*`、`.ssh`、`.git`、`.gnupg`、`.aws`、`.kube`、`*.pem`、`*.key`、`credentials.*`。
+3. **密钥零泄露**：MCP 的 `env` / `headers` 中所有敏感键仅在内存中做 SHA-256 哈希比对，所有输出、报告、方案 JSON、Diff 和日志一律打码为 `***REDACTED***`；回写配置时保留目标文件原有密钥，缺失的敏感键仅提醒用户手动补填。
+4. **保注释防损写回**：Codex `config.toml` 采用最小区间替换 + `smol-toml` 二次语法校验；DSH 非标准嵌套结构 `mcp_connector.json` 与跨 Agent 异构插件默认仅输出人工建议，绝不盲目覆盖。
+
+---
+
+## 运行单元测试与参与贡献
+
+单元测试完全基于系统临时目录构造假数据，不触碰真实配置：
+
+```bash
+npm run typecheck
+npm test
+```
+
+- 实战教程：[docs/TUTORIAL.md](./docs/TUTORIAL.md)
+- 贡献与新增 Agent 指南：[CONTRIBUTING.md](./CONTRIBUTING.md)
+- 更新日志：[CHANGELOG.md](./CHANGELOG.md)
+- 开源协议：[MIT License](./LICENSE)

@@ -1,152 +1,146 @@
-# Agent 插件全家桶盘点器 (`agent-plugin-inventory`)
+# Agent Plugin Inventory (`agent-plugin-inventory`)
+
+**English** | [简体中文](./README.zh-CN.md)
 
 [![CI](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/qinmanjiang1/agent-plugin-inventory/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 
-> **v0.1.0 Public Beta** · TypeScript + Node.js CLI · 跨平台（macOS / Windows / Linux） · 默认只读 · 密钥零泄露 · 先备份再动手
+> **v0.1.0 Public Beta** · TypeScript + Node.js CLI · Cross-platform (macOS / Windows / Linux) · Read-only by default · Zero secret leaks · Backup-first unification & instant rollback
 
-扫描你电脑上所有 AI 编程 Agent（**Claude Code / Codex CLI / DeepSeek Harness / Google Antigravity / Cursor**）及共享池 `~/.agents/skills`，一眼看清装了哪些 **插件 / Skill / MCP / 命令**，自动揪出**重复副本、MCP 配置冲突、坏掉的配置、路径失效与 90 天僵尸项**，并提供**带完整备份与一键恢复**的安全统一方案。
+Scan all AI coding agents on your machine (**Claude Code**, **Codex CLI**, **DeepSeek Harness / DSH**, **Google Antigravity**, **Cursor**) plus the shared `~/.agents/skills` pool. Instantly inventory every **Plugin / Skill / MCP Server / Command**, detect **duplicate installs, MCP config conflicts, broken configs, dead paths, and 90-day stale items**, and apply a **safe, backed-up unification plan** with one-command rollback.
 
-> **设计原则**：只做盘点和整合，不做通用磁盘清理；绝不删代码、绝不碰 `.env` / `.ssh` / `.git` / 私钥或用户项目源码。
-
----
-
-## 为什么做这个工具？
-
-同时用 2～5 个 AI 编程 Agent 时，很快就会遇到这些真实痛点：
-- 同一个 Skill 在 Claude Code、Codex、DSH、Antigravity 里各拷了一份，改了一个忘了同步另外三个；
-- 同一个 MCP Server 在不同工具里 `args` / 环境变量写法漂移，其中一个悄悄起不来；
-- 手改 `mcp_config.json` 或 `config.toml` 少了个逗号，找半天不知道坏在哪；
-- 想清理又不敢随便删，怕删完另一个 Agent 挂掉、或者把原配置文件里的 API Key 和注释搞丢。
-
-`agent-plugin-inventory` 专门把这件事做成**先体检、再干跑预览、再备份执行、随时一键回滚**的工程化流程。
+> **Scope & Safety Boundary**: Built strictly for inventory and config unification—not general disk cleanup. Never touches `.env`, `.ssh`, `.git`, private keys, or your project source code.
 
 ---
 
-## 30 秒快速上手
+## Why This Tool?
 
-环境要求：**Node.js >= 20**
+If you run 2–5 AI coding agents side-by-side, config drift builds up fast:
+- The same Skill gets copied into Claude Code, Codex, DSH, and Antigravity—then diverges across versions.
+- The same MCP server is configured with different `args` or environment variables across agents, breaking silently in one of them.
+- A broken comma in `mcp_config.json` or invalid TOML in `config.toml` hides until a session fails.
+- Cleaning up manually is risky—deleting a copy can break another agent, or overwrite API keys and comments in your config files.
+
+`agent-plugin-inventory` turns this into a deterministic, auditable workflow: **Scan → Dry-Run Diff → Verified Backup → Confirmed Apply → Instant Restore**.
+
+---
+
+## 30-Second Quick Start
+
+Requires **Node.js >= 20**.
 
 ```bash
-# 1. 克隆并构建
+# 1. Clone and build
 git clone https://github.com/qinmanjiang1/agent-plugin-inventory.git
 cd agent-plugin-inventory
 npm install
 npm run build
 
-# 2. 立即进行一次 100% 只读盘点（不改任何文件）
+# 2. Run a 100% read-only inventory scan (writes nothing to disk)
 node dist/cli.js scan
 
-# 3. 生成人类可读 Markdown 报告（./agent-plugin-report.md）
+# 3. Generate a redacted Markdown report (./agent-plugin-report.md)
 node dist/cli.js report
 
-# 4. 预览一键统一方案（严格零落盘，不改、不新建任何文件）
+# 4. Preview the unification plan & redacted diff (strictly zero disk writes)
 node dist/cli.js unify --dry-run
 ```
 
-想要在任意目录直接输入 `agent-plugin-inventory`，运行一次全局链接即可：
+Optionally link globally to invoke `agent-plugin-inventory` from anywhere:
 
 ```bash
 npm link
 agent-plugin-inventory scan
 ```
 
-> 详细图文实战步骤、自定义编辑方案与 FAQ 请看：**[保姆级实战教程 (docs/TUTORIAL.md)](./docs/TUTORIAL.md)**
+> Full walkthrough, custom plan editing, and FAQ: **[Step-by-Step Tutorial (docs/TUTORIAL.en.md)](./docs/TUTORIAL.en.md)** | **[中文教程 (docs/TUTORIAL.md)](./docs/TUTORIAL.md)**
 
 ---
 
-## 真实终端效果一览
+## Supported Agents & Probe Paths
 
-```text
-====================================================================
-  Agent 插件全家桶盘点报告 (agent-plugin-inventory)
-====================================================================
-扫描时间: 2026-12-11T11:09:36.432Z | 平台: win32
-已检测 Agent: 3/5 | 条目总数: 92 | 已共享: 3 | 重复项: 0 | MCP 冲突: 0 | 健康问题: 5
+**Zero-guessing policy**: Each scanner probes real cross-platform paths and reports `Not installed / Not found` when absent.
 
-【1. Agent 探测状态（按 Agent 分组）】
-  - Claude Code [claude-code]: 未安装 / 未找到
-  - Codex CLI [codex]: 已安装 (1 项)
-  - DeepSeek Harness (DSH) [dsh]: 已安装 (39 项)
-  - Google Antigravity [antigravity]: 已安装 (16 项)
-  - Cursor [cursor]: 未安装 / 未找到
-  - 共享 Skill 池 (~/.agents) [shared]: 已安装 (36 项)
-
-【2. 已通过软链接统一共享 (3 项，不计入重复)】
-  - [skill] orca-cli -> Agent: antigravity, shared | 实体路径: ~/.agents/skills/orca-cli
-
-【5. 健康检查 (5 项)】
-  - [警告] (dsh) dsh-browser-cdp: 同 Agent 多 Profile 版本不一致 (acp=1.27.4, desktop=1.28.0)
-  - [警告] (shared) motion-web: 长期未用：已 90 天未修改且未被显式引用/启用
-```
-
----
-
-## 支持的 Agent 与探测路径
-
-探测原则：**只读真实存在的路径，绝不编造路径**；未检测到时如实标「未安装 / 未找到」。
-
-| Agent | 独立扫描器 | 跨平台探测路径 | 盘点内容 | 当前验证状态 |
+| Agent | Scanner | Cross-Platform Default Paths | Discovered Items | Verification |
 | :--- | :--- | :--- | :--- | :--- |
-| **Claude Code** | `src/scanners/claude-code.ts` | `~/.claude.json`、`~/.claude/{settings.json,plugins/,skills/,commands/}`（`--project` 加扫 `.mcp.json`、`.claude/`） | 插件、内嵌 MCP、Skill、命令、用户 MCP | 标准路径 + 单元测试 |
-| **Codex CLI** | `src/scanners/codex.ts` | `~/.codex/{config.toml,plugins/,skills/}`（`--project` 加扫 `.codex/`） | 插件、Skill（区分 `.system` 内置）、MCP | Windows 真机实测 + 单测 |
-| **DeepSeek Harness (DSH)** | `src/scanners/dsh.ts` | `~/.dsh/{skills/,plugins/,profiles/*/{package.json,cordis.yml,cordis.patch.yml},storages/mcp_connector.json}` | 多 Profile 聚合插件、Profile 版本漂移、Skill、MCP | Windows 真机实测 + 单测 |
-| **Google Antigravity** | `src/scanners/antigravity.ts` | `~/.gemini/config/{mcp_config.json,plugins/,skills/}`、兼容 `~/.gemini/antigravity/mcp_config.json` | 插件、内嵌 MCP、内嵌 Skill 统计、独立 Skill、MCP | Windows 真机实测 + 单测 |
-| **Cursor** | `src/scanners/cursor.ts` | `~/.cursor/{mcp.json,skills/,rules/,extensions/}` 及平台 `Cursor/User` 目录 | 扩展、Skill、规则、MCP | 标准路径 + 单元测试 |
-| **共享 Skill 池** | `src/scanners/shared-agents.ts` | `~/.agents/skills/`、`~/.agents/.skill-lock.json` | 跨 Agent 共享源（按 `realpath` 识别软链/Junction） | Windows 真机实测 + 单测 |
+| **Claude Code** | `src/scanners/claude-code.ts` | `~/.claude.json`, `~/.claude/{settings.json,plugins/,skills/,commands/}` (`--project` adds `.mcp.json`, `.claude/`) | Plugins, bundled MCPs, Skills, Commands, user MCPs | Standard paths + unit tests |
+| **Codex CLI** | `src/scanners/codex.ts` | `~/.codex/{config.toml,plugins/,skills/}` (`--project` adds `.codex/`) | Plugins, Skills (separating `.system` builtins), MCPs | Live Windows + unit tests |
+| **DeepSeek Harness (DSH)** | `src/scanners/dsh.ts` | `~/.dsh/{skills/,plugins/,profiles/*/{package.json,cordis.yml,cordis.patch.yml},storages/mcp_connector.json}` | Multi-profile aggregated plugins, profile version drift, Skills, MCPs | Live Windows + unit tests |
+| **Google Antigravity** | `src/scanners/antigravity.ts` | `~/.gemini/config/{mcp_config.json,plugins/,skills/}` (plus `~/.gemini/antigravity/mcp_config.json`) | Plugins, bundled MCPs & Skill counts, standalone Skills, MCPs | Live Windows + unit tests |
+| **Cursor** | `src/scanners/cursor.ts` | `~/.cursor/{mcp.json,skills/,rules/,extensions/}` + OS `Cursor/User` config dir | Extensions, Skills, Rules, MCPs | Standard paths + unit tests |
+| **Shared Skill Pool** | `src/scanners/shared-agents.ts` | `~/.agents/skills/`, `~/.agents/.skill-lock.json` | Canonical shared skills (`realpath` symlink/junction aware) | Live Windows + unit tests |
 
 ---
 
-## 完整命令速查
+## Core Capabilities
 
-| 命令 | 说明 | 是否修改磁盘 |
+1. **Full Inventory (`scan` & `report`)**: Lists name, type, source (`official` / `github` / `local` / `builtin`), version, install/config path, last modified date, and last used date (`Unknown` when unavailable). Groups by agent and aggregates by name.
+2. **Symlink-Aware Duplicate Detection**: Uses `fs.realpathSync` so skills already symlinked or Windows-junctioned to `~/.agents/skills` are recognized as **Shared (Already Unified)** instead of false duplicates. True physical duplicates are ranked by **health → SemVer → shared pool → newest mtime**.
+3. **MCP Conflict Detection with Secret Redaction**: Compares `transport`, `command`, `args`, `url`, `env`, and `headers`. Sensitive keys (`*_KEY`, `*_TOKEN`, `*_SECRET`, `*_PASSWORD`, `Authorization`, etc.) are compared via in-memory SHA-256 hashes only and rendered as `***REDACTED***` across stdout, Markdown, JSON plans, diffs, and logs.
+4. **Health Checks**:
+   - **Broken config**: JSON / TOML / YAML parse errors without crashing the scan.
+   - **Invalid path**: Missing install directories or dangling symlinks.
+   - **Cannot start**: Static local check for missing executables (`PATH` + Windows extensions) or missing local script arguments (never spawns MCP processes, never makes network requests).
+   - **Profile version drift**: Detects mismatched plugin versions across DSH profiles (`acp`, `desktop`, `web`).
+   - **Stale (90+ days)**: Flags unmodified, unreferenced items older than 90 days while protecting agent builtins.
+5. **Safe Unification & One-Command Rollback (`unify` & `restore`)**:
+   - Duplicate **Skills** default to `link` mode (keeps the canonical copy and replaces redundant folders with symlinks, or directory Junctions on Windows without needing Admin rights); switchable to `--mode delete`.
+   - Cross-agent heterogeneous **Plugins** are never blindly merged—marked for manual review instead.
+   - TOML configs (e.g., Codex `config.toml`) use minimal section replacement + `smol-toml` syntax re-validation to preserve existing comments, unrelated tables, and existing secret values.
+
+---
+
+## CLI Reference
+
+| Command | Description | Modifies Disk? |
 | :--- | :--- | :--- |
-| `agent-plugin-inventory scan [--project <dir>] [--include-builtin] [--json]` | 只读扫描并输出总表、重复清单、MCP 冲突与健康检查 | 否（只读） |
-| `agent-plugin-inventory report [--out <file>] [--project <dir>]` | 生成完整脱敏 Markdown 报告（默认 `./agent-plugin-report.md`） | 仅写报告文件 |
-| `agent-plugin-inventory unify --dry-run [--save-plan <dir>] [--mode link\|delete]` | 预览统一方案与脱敏行级 Diff；加 `--save-plan` 才导出 JSON+MD 方案 | 否（默认严格零落盘） |
-| `agent-plugin-inventory unify --apply [--plan <file>] [--mode link\|delete]` | 交互输入 `yes` 确认后：先备份校验 → 执行软链/去重/无损更新 MCP → 记审计日志 | 是（需人工确认） |
-| `agent-plugin-inventory restore <时间戳> [--dry-run]` | 从指定备份批次一键原样还原目录、软链与配置文件 | `--dry-run` 否 / 确认后是 |
+| `agent-plugin-inventory scan [--project <dir>] [--include-builtin] [--json]` | Read-only inventory, duplicate/conflict detection, and health checks | No |
+| `agent-plugin-inventory report [--out <file>] [--project <dir>]` | Generates a redacted Markdown report (default `./agent-plugin-report.md`) | Report file only |
+| `agent-plugin-inventory unify --dry-run [--save-plan <dir>] [--mode link\|delete]` | Prints unification plan & redacted line diffs; pass `--save-plan` to export JSON + Markdown | No (strict zero-write) |
+| `agent-plugin-inventory unify --apply [--plan <file>] [--mode link\|delete]` | Prompts for explicit `yes`, backs up & verifies every target, applies changes, and logs to `history.jsonl` | Yes (confirmed) |
+| `agent-plugin-inventory restore <timestamp> [--dry-run]` | Restores files, directories, and symlinks from a backup batch | `--dry-run`: No / Apply: Yes |
 
 ---
 
-## 备份位置、审计日志与一键恢复
+## Backups, Audit Logs & Recovery
 
-- **自动备份目录**：
-  - macOS / Linux：`~/.agent-plugin-inventory/backups/<YYYYMMDD-HHmmss>/`
-  - Windows：`%USERPROFILE%\.agent-plugin-inventory\backups\<YYYYMMDD-HHmmss>\`
-  - 每次执行前完整复制原文件/目录并生成 `manifest.json`，**备份完整性校验通过后才允许修改或删除**。
-- **操作审计日志**：`~/.agent-plugin-inventory/history.jsonl`（每条记录时间、动作、路径、结果与备份目录）。
-- **一键恢复**：
+- **Backup Directory**:
+  - macOS / Linux: `~/.agent-plugin-inventory/backups/<YYYYMMDD-HHmmss>/`
+  - Windows: `%USERPROFILE%\.agent-plugin-inventory\backups\<YYYYMMDD-HHmmss>\`
+  - Every batch writes a `manifest.json` and verifies backup integrity **before** any delete, symlink swap, or config edit proceeds.
+- **Audit Log**: `~/.agent-plugin-inventory/history.jsonl` (timestamp, action, path, result, backup directory).
+- **One-Command Restore**:
   ```bash
-  # 先干跑确认恢复清单
+  # Preview what will be restored (read-only)
   agent-plugin-inventory restore 20261211-193000 --dry-run
-  # 确认无损还原
+
+  # Restore original files, directories, and configs
   agent-plugin-inventory restore 20261211-193000
   ```
-- **手动恢复**：打开对应备份目录下的 `manifest.json`，将 `backupPath` 复制回 `originalPath` 即可。
+- **Manual Restore**: Open `manifest.json` inside the backup folder and copy each `backupPath` back to its `originalPath`.
 
 ---
 
-## 安全红线与脱敏机制
+## Safety Guardrails
 
-1. **默认只读**：`scan` 与 `unify --dry-run` 严格零落盘；非交互终端默认拒绝 `--apply`。
-2. **敏感路径硬拦截**：内置 `isForbiddenPath` / `assertSafePath` 守卫，严禁触碰 `.env*`、`.ssh`、`.git`、`.gnupg`、`.aws`、`.kube`、`*.pem`、`*.key`、`credentials.*`。
-3. **密钥零泄露**：MCP 的 `env` / `headers` 中所有敏感键仅在内存中做 SHA-256 哈希比对，所有输出、报告、方案 JSON、Diff 和日志一律打码为 `***REDACTED***`；回写配置时保留目标文件原有密钥，缺失的敏感键仅提醒用户手动补填。
-4. **保注释防损写回**：Codex `config.toml` 采用最小区间替换 + `smol-toml` 二次语法校验；DSH 非标准嵌套结构 `mcp_connector.json` 与跨 Agent 异构插件默认仅输出人工建议，绝不盲目覆盖。
+1. **Read-only by default**: `scan` and `unify --dry-run` touch zero files; non-interactive shells reject `unify --apply` unless explicitly confirmed.
+2. **Hard path blocklist**: Built-in `isForbiddenPath` / `assertSafePath` guardrails block access to `.env*`, `.ssh`, `.git`, `.gnupg`, `.aws`, `.kube`, `*.pem`, `*.key`, and `credentials.*`.
+3. **Zero plaintext secret output**: Secrets are never written into reports, JSON plans, diffs, or logs; config write-backs preserve existing secret values on target files and flag missing sensitive keys for manual entry.
 
 ---
 
-## 运行单元测试与参与贡献
+## Development, Testing & Contributing
 
-单元测试完全基于系统临时目录构造假数据，不触碰真实配置：
+Unit tests run in isolated temp directories using mock fixtures—never touching your real machine configs:
 
 ```bash
 npm run typecheck
 npm test
 ```
 
-- 实战教程：[docs/TUTORIAL.md](./docs/TUTORIAL.md)
-- 贡献与新增 Agent 指南：[CONTRIBUTING.md](./CONTRIBUTING.md)
-- 更新日志：[CHANGELOG.md](./CHANGELOG.md)
-- 开源协议：[MIT License](./LICENSE)
+- English Tutorial: [docs/TUTORIAL.en.md](./docs/TUTORIAL.en.md)
+- Chinese Tutorial: [docs/TUTORIAL.md](./docs/TUTORIAL.md)
+- Contributing & Adding a New Agent Scanner: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- Changelog: [CHANGELOG.md](./CHANGELOG.md)
+- License: [MIT](./LICENSE)

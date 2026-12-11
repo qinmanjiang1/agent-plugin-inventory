@@ -1,5 +1,7 @@
 # 保姆级实战教程 (Step-by-Step Tutorial)
 
+[English](./TUTORIAL.en.md) | **简体中文**
+
 本教程带你从零开始，用 5 分钟把电脑上所有 AI 编程 Agent 的插件、Skill、MCP 盘点清楚，并安全完成去重、冲突修复与一键回滚演练。
 
 ---

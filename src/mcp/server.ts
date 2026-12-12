@@ -20,14 +20,14 @@ export interface JsonRpcResponse {
 
 const SERVER_INFO = {
   name: 'agent-plugin-inventory',
-  version: '0.3.0',
+  version: '0.4.0',
 };
 
 const MCP_TOOLS = [
   {
     name: 'scan_inventory',
     description:
-      'Read-only scan across Claude Code, Codex CLI, DeepSeek Harness (DSH), Google Antigravity, Cursor, and ~/.agents/skills. Returns redacted inventory, counts, and agent detection status.',
+      'Read-only scan across 9 AI coding agents (Claude Code, Codex CLI, Cursor, Windsurf, Gemini CLI, OpenCode, Cline/Roo Code, DeepSeek Harness / DSH, Google Antigravity) and ~/.agents/skills. Returns redacted inventory, counts, and agent detection status.',
     inputSchema: {
       type: 'object',
       properties: {

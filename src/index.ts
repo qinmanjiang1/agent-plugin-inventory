@@ -16,3 +16,20 @@ export * from './utils/backup.js';
 export * from './ui/template.js';
 export * from './ui/server.js';
 export * from './mcp/server.js';
+export {
+  name,
+  inject,
+  apply,
+  buildDshInventoryTools,
+  bundledSkillDir,
+  parseSkillMarkdown,
+  registerBundledSkill,
+} from './dsh-plugin.js';
+export type {
+  DshContentBlock,
+  DshCordisContext,
+  DshJsonSchemaNode,
+  DshPluginConfig,
+  DshSkillRegistration,
+  DshToolDefinition,
+} from './dsh-plugin.js';

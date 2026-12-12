@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 
-> **v0.3.0** · Visual Web Dashboard + Cross-Agent Skill Sync + CLI + Universal Agent Skill + Read-Only MCP Server · Supports **9 AI Coding Agents** + `~/.agents/skills`
+> **v0.4.0** · Native DeepSeek Harness (DSH) Plugin + Visual Web Dashboard + Cross-Agent Skill Sync + CLI + Universal Agent Skill + Read-Only MCP Server · Supports **9 AI Coding Agents** + `~/.agents/skills`
 
 <p align="center">
   <img src="./docs/images/dashboard-overview-light.png" alt="Agent Plugin Inventory Visual Dashboard (Light)" width="100%" />
@@ -132,9 +132,18 @@ agent-plugin-inventory scan
 
 ## Connect to Different Harnesses & Agents
 
-Beyond the CLI and browser dashboard, this repository ships **two universal adapters** so any AI coding harness can use it natively:
+Beyond the CLI and browser dashboard, this repository ships **three native adapters** so DeepSeek Harness (DSH) and any other AI coding harness can use it directly:
 
-### Option A: Install as a Universal Agent Skill (`SKILL.md`)
+### Option A: Install as a Native DeepSeek Harness (DSH) Plugin (Recommended for DSH)
+Declares `dsh.bundle` + `cordis.patch.yml` and automatically registers the bundled `agent-plugin-inventory` skill plus **7 native tools** (`inventory_scan`, `inventory_duplicates_and_conflicts`, `inventory_health_check`, `inventory_preview_unify`, `inventory_sync_preview`, `inventory_audit_card`, `inventory_dashboard`):
+```bash
+# Install into a DSH profile (e.g. web, desktop, or acp)
+dsh plugin --profile web add agent-plugin-inventory
+# Or install directly from a GitHub Release tarball
+dsh plugin --profile web add -w "https://github.com/qinmanjiang1/agent-plugin-inventory/releases/download/v0.4.0/agent-plugin-inventory-0.4.0.tgz"
+```
+
+### Option B: Install as a Universal Agent Skill (`SKILL.md`)
 Copy or symlink [`skills/agent-plugin-inventory`](./skills/agent-plugin-inventory/SKILL.md) into your shared skill pool or any agent's skills folder:
 ```bash
 # Shared pool (works with Antigravity / Orca / multi-agent setups)
@@ -144,7 +153,7 @@ cp -r skills/agent-plugin-inventory ~/.agents/skills/
 ```
 Then simply ask your agent: *"Audit my installed AI agent plugins and open the visual dashboard."*
 
-### Option B: Connect as a Read-Only MCP Server (`agent-plugin-inventory mcp`)
+### Option C: Connect as a Read-Only MCP Server (`agent-plugin-inventory mcp`)
 Exposes 4 strictly read-only, secret-redacted tools (`scan_inventory`, `get_duplicates_and_conflicts`, `get_health_issues`, `preview_unify_plan`):
 
 - **Claude Code (`~/.claude.json`), Cursor (`~/.cursor/mcp.json`), Windsurf (`~/.codeium/windsurf/mcp_config.json`), Antigravity (`~/.gemini/config/mcp_config.json`)**:

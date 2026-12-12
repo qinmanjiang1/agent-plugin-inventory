@@ -5,6 +5,15 @@ All notable changes to `agent-plugin-inventory` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-12
+
+### Added
+- **Native DeepSeek Harness (DSH) Plugin Support (`dsh.bundle` + `cordis.patch.yml`)**: Directly installable via `dsh plugin add` without native build scripts or conflicting peer dependencies
+- **7 Native DSH Tools (`src/dsh-plugin.ts`)**: Registers `inventory_scan`, `inventory_duplicates_and_conflicts`, `inventory_health_check`, `inventory_preview_unify`, `inventory_sync_preview`, `inventory_audit_card`, and `inventory_dashboard` on DSH's `ctx.tools` registry with strict DSH JSON Schema compliance and automatic secret redaction
+- **Auto-Registered Bundled DSH Skill**: Registers `skills/agent-plugin-inventory/SKILL.md` directly into DSH's `ctx.skills` registry on startup and disposes cleanly on unload
+- **Storefront Screenshots Manifest (`screenshots.json`)**: Exposes the 3 PNG dashboard screenshots for `dsh-market` detail pages
+- Added unit tests (`src/test/dsh-plugin.test.ts`) and verified live installation & execution on DSH `0.2.2-rc.5` (15/15 passing tests)
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

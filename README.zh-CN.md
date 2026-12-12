@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933.svg)](https://nodejs.org/)
 
-> **v0.3.0** · 本地 Web 可视化看板 + 跨 Agent 一键同步 Skill + 离线交互 HTML + 通用 Skill + 只读 MCP Server · 支持 **9 大主流 AI 编程 Agent** + `~/.agents/skills`
+> **v0.4.0** · 原生 DeepSeek Harness (DSH) 插件 + 本地 Web 可视化看板 + 跨 Agent 一键同步 Skill + 离线交互 HTML + 通用 Skill + 只读 MCP Server · 支持 **9 大主流 AI 编程 Agent** + `~/.agents/skills`
 
 <p align="center">
   <img src="./docs/images/dashboard-unify-zh.png" alt="Agent 插件全家桶可视化看板（中文界面与脱敏 Diff 预览）" width="100%" />
@@ -155,9 +155,18 @@ agent-plugin-inventory scan
 
 ## 适配不同的 Harness / Agent（一装多用）
 
-除了命令行和浏览器可视化看板，本项目内置了**两套通用适配壳**，可以无缝接入任何主流 AI 编程工具：
+除了命令行和浏览器可视化看板，本项目内置了**三套原生适配方式**，可直接装入 DeepSeek Harness (DSH) 或其他主流 AI 编程工具：
 
-### 方式一：装成通用 Agent Skill（`SKILL.md`）
+### 方式一：原生 DeepSeek Harness (DSH) 插件（DSH 用户推荐）
+仓库已声明标准 `dsh.bundle` 与 `cordis.patch.yml`，安装即自动注册 `agent-plugin-inventory` 技能与 **7 个原生工具**（`inventory_scan`、`inventory_duplicates_and_conflicts`、`inventory_health_check`、`inventory_preview_unify`、`inventory_sync_preview`、`inventory_audit_card`、`inventory_dashboard`）：
+```bash
+# 安装到指定 DSH Profile（如 web / desktop / acp）
+dsh plugin --profile web add agent-plugin-inventory
+# 或直接使用 GitHub Release 预构建包安装
+dsh plugin --profile web add -w "https://github.com/qinmanjiang1/agent-plugin-inventory/releases/download/v0.4.0/agent-plugin-inventory-0.4.0.tgz"
+```
+
+### 方式二：装成通用 Agent Skill（`SKILL.md`）
 将 [`skills/agent-plugin-inventory`](./skills/agent-plugin-inventory/SKILL.md) 复制或软链到共享池或对应 Agent 的 skills 目录：
 ```bash
 # 放进公共池（Antigravity / 多 Agent 共享）
@@ -167,7 +176,7 @@ cp -r skills/agent-plugin-inventory ~/.agents/skills/
 ```
 之后在任意 Agent 对话框里说“帮我盘点本机所有 AI 插件并打开可视化看板”即可直接调用。
 
-### 方式二：接入只读 MCP Server（`agent-plugin-inventory mcp`）
+### 方式三：接入只读 MCP Server（`agent-plugin-inventory mcp`）
 内置 4 个 100% 只读且全脱敏的工具（`scan_inventory`、`get_duplicates_and_conflicts`、`get_health_issues`、`preview_unify_plan`）：
 
 - **Claude Code（`~/.claude.json`）、Cursor（`~/.cursor/mcp.json`）、Windsurf（`~/.codeium/windsurf/mcp_config.json`）、Antigravity（`~/.gemini/config/mcp_config.json`）**：

@@ -1,17 +1,27 @@
 ---
 name: agent-plugin-inventory
-version: 0.3.0
+version: 0.4.0
 description: Audit, visualize, sync, deduplicate, and safely unify plugins, skills, and MCP servers across 9 AI coding agents (Claude Code, Codex CLI, Cursor, Windsurf, Gemini CLI, OpenCode, Cline/Roo Code, DeepSeek Harness / DSH, Google Antigravity). Use when the user asks to inventory AI agent plugins/skills/MCPs, sync a skill across agents, find duplicates or MCP conflicts, check broken configs, open the visual dashboard, or generate an HTML/Markdown/SVG audit report.
 ---
 
 # Agent Plugin Inventory Skill
 
-Use this skill whenever the user wants to understand, audit, visualize, or safely unify their AI coding agent plugins, skills, commands, and MCP servers across multiple harnesses (**Claude Code**, **Codex CLI**, **DeepSeek Harness / DSH**, **Google Antigravity**, **Cursor**, and `~/.agents/skills`).
+Use this skill whenever the user wants to understand, audit, visualize, or safely unify their AI coding agent plugins, skills, commands, rules, and MCP servers across all 9 supported harnesses (**Claude Code**, **Codex CLI**, **Cursor**, **Windsurf**, **Gemini CLI**, **OpenCode**, **Cline / Roo Code**, **DeepSeek Harness / DSH**, **Google Antigravity**) plus `~/.agents/skills`.
 
 ## Safety Discipline (Mandatory)
-1. **Always start read-only** (`scan`, `report`, `report --html`, `unify --dry-run`, or `ui`).
-2. **Never auto-run `unify --apply --yes`** without first showing the user the dry-run file list and getting explicit confirmation.
+1. **Always start read-only** (`inventory_scan`, `scan`, `report`, `report --html`, `unify --dry-run`, or `ui`).
+2. **Never auto-run `unify --apply --yes` or `sync --apply`** without first showing the user the dry-run file list and getting explicit confirmation.
 3. **Never inspect or expose `.env`, `.ssh`, `.git`, or raw API keys/tokens**—the tool redacts sensitive fields as `***REDACTED***`.
+
+## Native DeepSeek Harness (DSH) Tools
+When installed as a DSH plugin (`dsh plugin add agent-plugin-inventory`), prefer calling the built-in read-only tools directly:
+- `inventory_scan` — full redacted inventory across all 9 AI coding agents + `~/.agents/skills`.
+- `inventory_duplicates_and_conflicts` — symlink-aware duplicate skills/plugins and secret-redacted MCP config conflicts.
+- `inventory_health_check` — broken JSON/TOML/YAML configs, invalid paths, unlaunchable MCPs, DSH multi-profile drift, and 90-day stale items.
+- `inventory_preview_unify` — zero-disk-write dry-run unification plan and redacted diffs (`link` or `delete` mode).
+- `inventory_sync_preview` — zero-disk-write preview for syncing a skill to target agents via symlinks/junctions.
+- `inventory_audit_card` — anonymous, zero-path, zero-secret shareable text audit card.
+- `inventory_dashboard` — start, check status, or stop the loopback-only (`127.0.0.1`) visual web dashboard.
 
 ## Quick Commands
 
